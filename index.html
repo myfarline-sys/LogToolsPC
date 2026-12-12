@@ -892,65 +892,101 @@ function updatePill() {
   document.getElementById('dtCountPill').textContent = `${allCatalog().length} REKOD`;
 }
 
+function normH(v) {
+  return str(v).toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim();
+}
+
+function findHeaderRow(rows, maxScan = 15) {
+  for (let i = 0; i < Math.min(rows.length, maxScan); i++) {
+    const low = rows[i].map(normH);
+    if (low.some(h => h === 'article' || h === 'item code' || h.includes('grade') || h.includes('kod produk') || h.includes('category'))) {
+      return i;
+    }
+  }
+  return 0;
+}
+
 function parseRowsBySheet(sheetName, rows) {
   if (!Array.isArray(rows) || rows.length < 2) return;
-  const sLow = sheetName.toLowerCase();
+  const sLow = normH(sheetName);
+
+  // 1. Tab Log Kombinasi
   if (sLow.includes('log kombinasi')) {
-    lkData = rows.slice(1).filter(r => str(r[1]) || str(r[4])).map(r => ({
-      tarikh: str(r[0]) || '-', kod: str(r[1]), saiz: str(r[2]), kenderaan: str(r[3]),
-      kombinasi: str(r[4]), jumlahRoll: num(r[5]), catatan: str(r[6]),
+    const hIdx = findHeaderRow(rows, 8);
+    lkData = rows.slice(hIdx + 1).filter(r => r && (str(r[1]) || str(r[4]))).map(r => ({
+      tarikh: str(r[0]) || '-',
+      kod: str(r[1]),
+      saiz: str(r[2]),
+      kenderaan: str(r[3]),
+      kombinasi: str(r[4]),
+      jumlahRoll: num(r[5]),
+      catatan: str(r[6]),
       isMasterRule: str(r[1]).toLowerCase().includes('rujukan') || str(r[1]).toLowerCase().includes('standard')
     }));
     return;
   }
+
+  // 2. Tab Article Out
   if (sLow.includes('article out')) {
-    aoData = rows.slice(3).filter(r => str(r[1]) || str(r[2])).map(r => ({
-      loadingTime: str(r[0]), article: str(r[1]), code: str(r[2]), size: str(r[3]),
-      gw: num(r[4]), totalWeight: num(r[5]),
-      trucks: { t1: num(r[6]), t3: num(r[7]), t5: num(r[8]), t10: num(r[9]), tr20: num(r[10]), tr40: num(r[11]) },
+    const hIdx = findHeaderRow(rows, 8);
+    aoData = rows.slice(hIdx + 1).filter(r => r && (str(r[1]) || str(r[2]))).map(r => ({
+      loadingTime: str(r[0]),
+      article: str(r[1]),
+      code: str(r[2]),
+      size: str(r[3]),
+      gw: num(r[4]),
+      totalWeight: num(r[5]),
+      trucks: {
+        t1: num(r[6]),
+        t3: num(r[7]),
+        t5: num(r[8]),
+        t10: num(r[9]),
+        tr20: num(r[10]),
+        tr40: num(r[11])
+      },
       note: str(r[12])
     }));
   }
-  const parsed = rows.slice(1).filter(r => str(r[0]) || str(r[1])).map(r => ({
-    sheet: sheetName, article: str(r[0]) || str(r[1]), code: str(r[1]) || str(r[0]),
-    size: str(r[2]), gw: num(r[4]), c20: num(r[5]), c40: num(r[6]), update: str(r[8]) || '-'
-  }));
-  catData = catData.filter(x => x.sheet !== sheetName).concat(parsed);
-}
 
-async function syncSheet(notify = false) {
-  const btn = document.getElementById('dtBtnSync');
-  const dot = document.getElementById('dtSyncDot');
-  const txt = document.getElementById('dtSyncText');
-  btn.disabled = true;
-  txt.textContent = 'Menyegerak Google Sheet...';
-  try {
-    const url = getApi();
-    if (!url) throw new Error('Tiada URL Apps Script');
-    const resp = await fetch(`${url}${url.includes('?') ? '&' : '?'}_t=${Date.now()}`, { redirect: 'follow' });
-    const json = await resp.json();
-    if (!json.ok || !json.sheets) throw new Error('Respons tidak sah');
-    catData = [];
-    Object.keys(json.sheets).forEach(s => parseRowsBySheet(s, json.sheets[s]));
-    const now = new Date().toISOString();
-    localStorage.setItem(K_CAT, JSON.stringify(catData));
-    localStorage.setItem(K_AO, JSON.stringify(aoData));
-    localStorage.setItem(K_LK, JSON.stringify(lkData));
-    localStorage.setItem(K_SYNC, now);
-    dot.className = 'dt-dot live';
-    txt.textContent = `Live Sync (${allCatalog().length} item • ${lkData.length} log)`;
-    document.getElementById('dtLastSync').textContent = 'Sync terakhir: ' + new Date(now).toLocaleString('ms-MY');
-    updatePill();
-    populateSelects();
-    renderActivePage(document.querySelector('.dt-page.active').id.replace('page-', ''));
-    if (notify) toast('Berjaya sync dari Google Sheet!');
-  } catch (e) {
-    dot.className = 'dt-dot err';
-    txt.textContent = `Mod Cache (${allCatalog().length} item)`;
-    if (notify) toast('Gagal sync terus — guna data cache/seed.');
-  } finally {
-    btn.disabled = false;
+  // 3. Semua helaian katalog (cari header secara dinamik)
+  const hIdx = findHeaderRow(rows, 15);
+  const headers = rows[hIdx].map(normH);
+  const idxArt = headers.findIndex(h => h === 'article' || h.includes('grade') || h === 'category');
+  const idxCode = headers.findIndex(h => h === 'item code' || h === 'code');
+  const idxSize = headers.findIndex(h => h === 'size' || h.includes('dimensi'));
+  const idxGw = headers.findIndex(h => h.includes('gw') || h.includes('weight'));
+  const idx20 = headers.findIndex(h => h.includes("20'") && !h.includes('lori') && !h.includes('susunan'));
+  const idx40 = headers.findIndex(h => h.includes("40'") && !h.includes('lori') && !h.includes('susunan'));
+  const idxUpd = headers.findIndex(h => h === 'update' || h === 'tarikh' || h === 'date' || h.includes('loading'));
+
+  const parsed = [];
+  for (let i = hIdx + 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r || r.every(c => !str(c))) continue;
+    const rawArt = idxArt !== -1 ? str(r[idxArt]) : str(r[0]);
+    const rawCode = idxCode !== -1 ? str(r[idxCode]) : str(r[1]);
+    if (!rawArt && !rawCode) continue;
+    if (normH(rawArt) === 'article' || normH(rawArt) === 'grade / article') continue;
+
+    const c20Val = idx20 !== -1 ? num(r[idx20]) : num(r[5]);
+    const c40Val = idx40 !== -1 ? num(r[idx40]) : num(r[6]);
+    const gwVal = idxGw !== -1 ? num(r[idxGw]) : num(r[4]);
+    const sizeVal = idxSize !== -1 ? str(r[idxSize]) : str(r[2]);
+    const updVal = idxUpd !== -1 ? str(r[idxUpd]) : str(r[8]);
+
+    parsed.push({
+      sheet: sheetName,
+      article: rawArt || rawCode,
+      code: rawCode || rawArt,
+      size: sizeVal,
+      gw: gwVal,
+      c20: c20Val,
+      c40: c40Val,
+      update: updVal || '-'
+    });
   }
+
+  catData = catData.filter(x => x.sheet !== sheetName).concat(parsed);
 }
 
 function setDim(L, W, H) {
