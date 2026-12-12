@@ -3,14 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Logistics Toolbox Desktop V1.0 — Logistics Senawang</title>
+  <title>Logistics Toolbox Desktop V1.1 — Logistics Senawang</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --navy: #0a2540;
       --navy-2: #10375c;
       --accent: #0284c7;
-      --green: #059669;
       --bg: #eef2f6;
       --card: #ffffff;
       --border: #cbd5e1;
@@ -29,7 +28,6 @@
       color: var(--text);
     }
 
-    /* Top Bar Desktop */
     .dt-topbar {
       background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 100%);
       color: #fff;
@@ -79,7 +77,7 @@
     .dt-sync-area {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
     }
 
@@ -119,7 +117,6 @@
       color: #a7f3d0;
     }
 
-    /* Main Layout */
     .dt-layout {
       display: grid;
       grid-template-columns: 240px minmax(0, 1fr);
@@ -262,11 +259,6 @@
       color: var(--text);
     }
 
-    .dt-input-yellow:focus {
-      outline: none;
-      border-color: var(--input-border);
-    }
-
     .dt-input, .dt-select {
       width: 100%;
       padding: 9px 11px;
@@ -291,12 +283,6 @@
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
-    }
-
-    .dt-preset:hover {
-      background: #e0f2fe;
-      border-color: #38bdf8;
-      color: #0369a1;
     }
 
     .dt-res-grid {
@@ -446,7 +432,6 @@
       border-color: var(--navy);
     }
 
-    /* Modal */
     .dt-modal {
       position: fixed;
       inset: 0;
@@ -498,7 +483,7 @@
 <header class="dt-topbar">
   <div class="dt-brand">
     <h1>&#x1F4E6; Logistics Toolbox Desktop</h1>
-    <span class="dt-badge">V1.0</span>
+    <span class="dt-badge">V1.1</span>
     <span class="dt-pill" id="dtCountPill">0 REKOD</span>
   </div>
   <div class="dt-sync-area">
@@ -821,7 +806,6 @@
 <div class="dt-toast" id="dtToast">Disalin!</div>
 
 <script>
-const SHEET_ID = '1KN1aFkJ-62OVTvQRvsjb-YQPV1yNQ4F5bdf7eQZ2A6M';
 const DEFAULT_API = 'https://script.google.com/macros/s/AKfycby-H9ZCVegUg6dUzVMHww1RwGryIHYOu8dhdKMiEL_uxhdipYAgUSx9nUQCXUx5zcYg/exec';
 const K_CAT = 'dt_v1_cat', K_FAB = 'dt_v1_fab', K_AO = 'dt_v1_ao', K_LK = 'dt_v1_lk', K_MAN = 'dt_v1_man', K_API = 'solmax_v5_apps_script_url', K_SYNC = 'dt_v1_last_sync';
 
@@ -839,17 +823,19 @@ let catData = [], fabData = [], aoData = [], lkData = [], manData = [];
 let gabRows = [{ qty: 20, idx: 0 }, { qty: 15, idx: 1 }];
 let mixRows = [{ qty: 20, idx: 0 }, { qty: 10, idx: 1 }];
 let kombFilter = 'ALL';
+let isSyncBusy = false;
 
 const num = v => { const m = String(v ?? '').replace(/,/g, '').match(/-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : null; };
 const str = v => (v === null || v === undefined) ? '' : String(v).trim();
 const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const normH = v => str(v).toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim();
 const getApi = () => (localStorage.getItem(K_API) ?? DEFAULT_API).trim();
 
 function toast(msg) {
   const el = document.getElementById('dtToast');
   el.textContent = msg;
   el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), 2400);
+  setTimeout(() => el.classList.remove('show'), 2200);
 }
 
 function copyWA(txt) {
@@ -892,11 +878,7 @@ function updatePill() {
   document.getElementById('dtCountPill').textContent = `${allCatalog().length} REKOD`;
 }
 
-function normH(v) {
-  return str(v).toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim();
-}
-
-function findHeaderRow(rows, maxScan = 15) {
+function findHeaderIdx(rows, maxScan = 15) {
   for (let i = 0; i < Math.min(rows.length, maxScan); i++) {
     const low = rows[i].map(normH);
     if (low.some(h => h === 'article' || h === 'item code' || h.includes('grade') || h.includes('kod produk') || h.includes('category'))) {
@@ -906,55 +888,27 @@ function findHeaderRow(rows, maxScan = 15) {
   return 0;
 }
 
-function parseFabRows(sheetName, rows) {
-  let hIdx = -1;
-  let col = { art: -1, code: -1, size: -1, gw: -1, c20: -1, c40: -1, upd: -1 };
+function parseRowsBySheet(sheetName, rows) {
+  if (!Array.isArray(rows) || rows.length < 2) return;
+  const sLow = normH(sheetName);
 
-  for (let i = 0; i < Math.min(rows.length, 20); i++) {
-    const low = rows[i].map(normH);
-    if (low.some(h => h === 'article' || h.includes('grade')) && low.some(h => h === 'item code' || h === 'code')) {
-      hIdx = i;
-      low.forEach((h, idx) => {
-        if (col.art === -1 && (h === 'article' || h.includes('grade'))) col.art = idx;
-        else if (col.code === -1 && (h === 'item code' || h === 'code')) col.code = idx;
-        else if (col.size === -1 && (h === 'size' || h.includes('dimensi'))) col.size = idx;
-        else if (col.gw === -1 && (h.includes('gw') || h.includes('weight'))) col.gw = idx;
-        else if (col.c20 === -1 && (h === "20'" || h.startsWith("20'") || h.includes("20'"))) col.c20 = idx;
-        else if (col.c40 === -1 && (h === "40'" || h.startsWith("40'") || h.includes("40'hc") || h.includes("40'"))) col.c40 = idx;
-        else if (col.upd === -1 && (h === 'update' || h === 'tarikh' || h === 'date')) col.upd = idx;
-      });
-      break;
-    }
+  if (sLow.includes('log kombinasi')) {
+    const hIdx = findHeaderIdx(rows, 8);
+    lkData = rows.slice(hIdx + 1).filter(r => r && (str(r[1]) || str(r[4]))).map(r => ({
+      tarikh: str(r[0]) || '-',
+      kod: str(r[1]),
+      saiz: str(r[2]),
+      kenderaan: str(r[3]),
+      kombinasi: str(r[4]),
+      jumlahRoll: num(r[5]),
+      catatan: str(r[6]),
+      isMasterRule: str(r[1]).toLowerCase().includes('rujukan') || str(r[1]).toLowerCase().includes('standard')
+    }));
+    return;
   }
 
-  if (hIdx === -1) return [];
-
-  const out = [];
-  for (let i = hIdx + 1; i < rows.length; i++) {
-    const r = rows[i];
-    if (!r || r.every(c => !str(c))) continue;
-    const art = col.art !== -1 ? str(r[col.art]) : str(r[0]);
-    const code = col.code !== -1 ? str(r[col.code]) : str(r[1]);
-    if (!art && !code) continue;
-    if (normH(art) === 'article' || normH(art) === 'grade / article') continue;
-
-    out.push({
-      sheet: sheetName,
-      article: art || code,
-      code: code || art,
-      size: col.size !== -1 ? str(r[col.size]) : '',
-      gw: col.gw !== -1 ? num(r[col.gw]) : null,
-      c20: col.c20 !== -1 ? num(r[col.c20]) : null,
-      c40: col.c40 !== -1 ? num(r[col.c40]) : null,
-      update: col.upd !== -1 ? (str(r[col.upd]) || '-') : '-'
-    });
-  }
-  return out;
-}
-
-  // 2. Tab Article Out
   if (sLow.includes('article out')) {
-    const hIdx = findHeaderRow(rows, 8);
+    const hIdx = findHeaderIdx(rows, 8);
     aoData = rows.slice(hIdx + 1).filter(r => r && (str(r[1]) || str(r[2]))).map(r => ({
       loadingTime: str(r[0]),
       article: str(r[1]),
@@ -962,28 +916,20 @@ function parseFabRows(sheetName, rows) {
       size: str(r[3]),
       gw: num(r[4]),
       totalWeight: num(r[5]),
-      trucks: {
-        t1: num(r[6]),
-        t3: num(r[7]),
-        t5: num(r[8]),
-        t10: num(r[9]),
-        tr20: num(r[10]),
-        tr40: num(r[11])
-      },
+      trucks: { t1: num(r[6]), t3: num(r[7]), t5: num(r[8]), t10: num(r[9]), tr20: num(r[10]), tr40: num(r[11]) },
       note: str(r[12])
     }));
   }
 
-  // 3. Semua helaian katalog (cari header secara dinamik)
-  const hIdx = findHeaderRow(rows, 15);
+  const hIdx = findHeaderIdx(rows, 15);
   const headers = rows[hIdx].map(normH);
   const idxArt = headers.findIndex(h => h === 'article' || h.includes('grade') || h === 'category');
   const idxCode = headers.findIndex(h => h === 'item code' || h === 'code');
   const idxSize = headers.findIndex(h => h === 'size' || h.includes('dimensi'));
   const idxGw = headers.findIndex(h => h.includes('gw') || h.includes('weight'));
-  const idx20 = headers.findIndex(h => h.includes("20'") && !h.includes('lori') && !h.includes('susunan'));
-  const idx40 = headers.findIndex(h => h.includes("40'") && !h.includes('lori') && !h.includes('susunan'));
-  const idxUpd = headers.findIndex(h => h === 'update' || h === 'tarikh' || h === 'date' || h.includes('loading'));
+  const idx20 = headers.findIndex(h => (h === "20'" || h.startsWith("20'") || h.includes("20'")) && !h.includes('lori') && !h.includes('susunan'));
+  const idx40 = headers.findIndex(h => (h === "40'" || h.startsWith("40'") || h.includes("40'hc") || h.includes("40'")) && !h.includes('lori') && !h.includes('susunan'));
+  const idxUpd = headers.findIndex(h => h === 'update' || h === 'tarikh' || h === 'date');
 
   const parsed = [];
   for (let i = hIdx + 1; i < rows.length; i++) {
@@ -994,25 +940,58 @@ function parseFabRows(sheetName, rows) {
     if (!rawArt && !rawCode) continue;
     if (normH(rawArt) === 'article' || normH(rawArt) === 'grade / article') continue;
 
-    const c20Val = idx20 !== -1 ? num(r[idx20]) : num(r[5]);
-    const c40Val = idx40 !== -1 ? num(r[idx40]) : num(r[6]);
-    const gwVal = idxGw !== -1 ? num(r[idxGw]) : num(r[4]);
-    const sizeVal = idxSize !== -1 ? str(r[idxSize]) : str(r[2]);
-    const updVal = idxUpd !== -1 ? str(r[idxUpd]) : str(r[8]);
-
     parsed.push({
       sheet: sheetName,
       article: rawArt || rawCode,
       code: rawCode || rawArt,
-      size: sizeVal,
-      gw: gwVal,
-      c20: c20Val,
-      c40: c40Val,
-      update: updVal || '-'
+      size: idxSize !== -1 ? str(r[idxSize]) : str(r[2]),
+      gw: idxGw !== -1 ? num(r[idxGw]) : null,
+      c20: idx20 !== -1 ? num(r[idx20]) : null,
+      c40: idx40 !== -1 ? num(r[idx40]) : null,
+      update: idxUpd !== -1 ? (str(r[idxUpd]) || '-') : '-'
     });
   }
 
   catData = catData.filter(x => x.sheet !== sheetName).concat(parsed);
+}
+
+async function syncSheet(notify = false) {
+  if (isSyncBusy) return;
+  isSyncBusy = true;
+  const btn = document.getElementById('dtBtnSync');
+  const dot = document.getElementById('dtSyncDot');
+  const txt = document.getElementById('dtSyncText');
+  btn.disabled = true;
+  txt.textContent = 'Menyegerak Google Sheet...';
+  try {
+    const url = getApi();
+    if (!url) throw new Error('Tiada URL Apps Script');
+    const resp = await fetch(`${url}${url.includes('?') ? '&' : '?'}_t=${Date.now()}`, { redirect: 'follow' });
+    const json = await resp.json();
+    if (!json.ok || !json.sheets) throw new Error('Respons tidak sah');
+    catData = [];
+    Object.keys(json.sheets).forEach(s => parseRowsBySheet(s, json.sheets[s]));
+    const now = new Date().toISOString();
+    localStorage.setItem(K_CAT, JSON.stringify(catData));
+    localStorage.setItem(K_AO, JSON.stringify(aoData));
+    localStorage.setItem(K_LK, JSON.stringify(lkData));
+    localStorage.setItem(K_SYNC, now);
+    dot.className = 'dt-dot live';
+    txt.textContent = `Live Sync (${allCatalog().length} item • ${lkData.length} log)`;
+    document.getElementById('dtLastSync').textContent = 'Sync terakhir: ' + new Date(now).toLocaleString('ms-MY');
+    updatePill();
+    populateSelects();
+    const activeSec = document.querySelector('.dt-page.active');
+    if (activeSec) renderActivePage(activeSec.id.replace('page-', ''));
+    if (notify) toast('Berjaya sync dari Google Sheet!');
+  } catch (e) {
+    dot.className = 'dt-dot err';
+    txt.textContent = `Mod Cache (${allCatalog().length} item)`;
+    if (notify) toast('Gagal sync terus — guna data cache/seed.');
+  } finally {
+    btn.disabled = false;
+    isSyncBusy = false;
+  }
 }
 
 function setDim(L, W, H) {
@@ -1053,7 +1032,7 @@ function calcEstimator() {
   document.getElementById('res20Sub').textContent = gw ? `Berat: ${(p20 * gw).toLocaleString()} kg` : (matches.length ? 'Data Sebenar FAB' : 'Kiraan Dimensi');
 
   document.getElementById('fabMatchBody').innerHTML = matches.length
-    ? matches.map(m => `<tr><td><strong>${esc(m.article)}</strong></td><td>${esc(m.code)}</td><td>${esc(m.size)}</td><td>${m.c20 || '-'}</td><td><strong>${m.c40 || '-'}</strong></td></tr>`).join('')
+    ? matches.slice(0, 60).map(m => `<tr><td><strong>${esc(m.article)}</strong></td><td>${esc(m.code)}</td><td>${esc(m.size)}</td><td>${m.c20 || '-'}</td><td><strong>${m.c40 || '-'}</strong></td></tr>`).join('')
     : `<tr><td colspan="5" style="text-align:center;color:#64748b;">Tiada padanan langsung dalam Fab (Internal).</td></tr>`;
 
   const w40 = gw ? p40 * gw : 0;
@@ -1063,7 +1042,7 @@ function calcEstimator() {
 }
 
 function copyEstimatorWA() {
-  copyWA(`*Anggaran Kontena (Desktop V1.0)*\nSaiz: ${inL.value}m x ${inW.value}m x ${inH.value}m\n40'HC: *${res40.textContent.trim()}* | 20': *${res20.textContent.trim()}*`);
+  copyWA(`*Anggaran Kontena (Desktop V1.1)*\nSaiz: ${inL.value}m x ${inW.value}m x ${inH.value}m\n40'HC: *${res40.textContent.trim()}* | 20': *${res20.textContent.trim()}*`);
 }
 
 function validItems() { return allCatalog().filter(r => (r.c40 > 0) || (r.c20 > 0)); }
@@ -1084,7 +1063,7 @@ function renderGabungan() {
       if (it.gw) kg += row.qty * it.gw;
       if (`${it.article} ${it.code}`.toUpperCase().includes('KE2300')) keFlag = true;
     }
-    const opts = (filtered.length ? filtered : list).map((item, idx) => `<option value="${idx}" ${item === it ? 'selected' : ''}>${esc(item.code || item.article)} (${esc(item.size || '-')})</option>`).join('');
+    const opts = (filtered.length ? filtered : list).slice(0, 120).map((item, idx) => `<option value="${idx}" ${item === it ? 'selected' : ''}>${esc(item.code || item.article)} (${esc(item.size || '-')})</option>`).join('');
     return `<div class="dt-row-mix"><select class="dt-select" onchange="gabRows[${i}].idx=+this.value;renderGabungan()">${opts}</select><input type="number" class="dt-input" value="${row.qty}" min="1" oninput="gabRows[${i}].qty=+this.value||0;renderGabungan()"><button type="button" class="dt-btn-del" onclick="gabRows.splice(${i},1);renderGabungan()">&times;</button></div>`;
   }).join('');
   document.getElementById('gab40').innerHTML = `${s40.toFixed(2)} <span>kontena</span>`;
@@ -1095,7 +1074,7 @@ function renderGabungan() {
   document.getElementById('gabWeightBox').innerHTML = kg > 25000 ? `<div class="dt-alert-warn"><strong>AMARAN BERAT:</strong> ${kg.toLocaleString()} kg melebihi 25,000 kg.</div>` : '';
 }
 
-function copyGabWA() { copyWA(`*Keperluan Kontena (Desktop V1.0)*\n40'HC: *${gab40.textContent.trim()}* (${gab40Meta.textContent})\n20': *${gab20.textContent.trim()}*`); }
+function copyGabWA() { copyWA(`*Keperluan Kontena (Desktop V1.1)*\n40'HC: *${gab40.textContent.trim()}* (${gab40Meta.textContent})\n20': *${gab20.textContent.trim()}*`); }
 
 function renderCampuran() {
   const list = validItems();
@@ -1113,7 +1092,7 @@ function renderCampuran() {
       units += row.qty;
       if (it.gw) kg += row.qty * it.gw;
     }
-    const opts = (filtered.length ? filtered : list).map((item, idx) => `<option value="${idx}" ${item === it ? 'selected' : ''}>${esc(item.code || item.article)} (${esc(item.size || '-')})</option>`).join('');
+    const opts = (filtered.length ? filtered : list).slice(0, 120).map((item, idx) => `<option value="${idx}" ${item === it ? 'selected' : ''}>${esc(item.code || item.article)} (${esc(item.size || '-')})</option>`).join('');
     return `<div class="dt-row-mix"><select class="dt-select" onchange="mixRows[${i}].idx=+this.value;renderCampuran()">${opts}</select><input type="number" class="dt-input" value="${row.qty}" min="1" oninput="mixRows[${i}].qty=+this.value||0;renderCampuran()"><button type="button" class="dt-btn-del" onclick="mixRows.splice(${i},1);renderCampuran()">&times;</button></div>`;
   }).join('');
 
@@ -1125,7 +1104,7 @@ function renderCampuran() {
   document.getElementById('mixWeightBox').innerHTML = kg > limitKg ? `<div class="dt-alert-warn"><strong>MELEBIHI HAD BERAT:</strong> ${kg.toLocaleString()} kg vs ${limitKg.toLocaleString()} kg.</div>` : '';
 }
 
-function copyMixWA() { copyWA(`*Muatan Campuran (Desktop V1.0)*\nRuang: *${mixPct.textContent.trim()}*\nUnit: *${mixUnits.textContent.trim()}* (${mixKg.textContent})`); }
+function copyMixWA() { copyWA(`*Muatan Campuran (Desktop V1.1)*\nRuang: *${mixPct.textContent.trim()}*\nUnit: *${mixUnits.textContent.trim()}* (${mixKg.textContent})`); }
 
 function populateSelects() {
   const arts = [...new Set(allCatalog().map(r => r.article).filter(Boolean))].sort();
@@ -1170,7 +1149,7 @@ function renderLori() {
     recBox.style.display = 'none';
   }
 
-  document.getElementById('loriBody').innerHTML = list.slice(0, 120).map(r => {
+  document.getElementById('loriBody').innerHTML = list.slice(0, 80).map(r => {
     const tStr = [['t1','1T'],['t3','3T'],['t5','5T'],['t10','10T'],['tr20',"30'"],["tr40","40'"]]
       .filter(([k]) => r.trucks?.[k] > 0).map(([k, l]) => `${l}: <strong>${r.trucks[k]}</strong>`).join(' | ') || '-';
     return `<tr><td>${esc(r.loadingTime || '-')}</td><td><strong>${esc(r.article)}</strong></td><td>${esc(r.code)}</td><td>${esc(r.size || '-')}</td><td>${r.gw || '-'}</td><td>${tStr}</td></tr>`;
@@ -1191,7 +1170,7 @@ function renderKombinasi() {
     if (kombFilter === 'RULES' && !r.isMasterRule) return false;
     return !q || `${r.kod} ${r.saiz} ${r.kenderaan} ${r.kombinasi} ${r.catatan || ''}`.toLowerCase().includes(q);
   });
-  document.getElementById('kombBody').innerHTML = list.map(r =>
+  document.getElementById('kombBody').innerHTML = list.slice(0, 80).map(r =>
     `<tr><td>${esc(r.tarikh)}</td><td><strong>${esc(r.kod)}</strong></td><td>${esc(r.saiz || '-')}</td><td>${esc(r.kenderaan || '-')}</td><td>${esc(r.kombinasi || '-')}</td><td>${r.jumlahRoll ?? '-'}</td><td>${esc(r.catatan || '-')}</td></tr>`
   ).join('');
 }
@@ -1205,7 +1184,7 @@ function renderCatalog() {
     (!art || r.article === art) &&
     (!q || `${r.sheet} ${r.article} ${r.code} ${r.size || ''}`.toLowerCase().includes(q))
   );
-  document.getElementById('catBody').innerHTML = list.slice(0, 150).map(r =>
+  document.getElementById('catBody').innerHTML = list.slice(0, 80).map(r =>
     `<tr><td>${esc(r.sheet)}</td><td><strong>${esc(r.article)}</strong></td><td>${esc(r.code)}</td><td>${esc(r.size || '-')}</td><td>${r.gw || '-'}</td><td>${r.c20 ?? '-'}</td><td><strong>${r.c40 ?? '-'}</strong></td><td>${esc(r.update || '-')}</td></tr>`
   ).join('') || `<tr><td colspan="8" style="text-align:center;color:#64748b;">Tiada rekod sepadan.</td></tr>`;
 }
