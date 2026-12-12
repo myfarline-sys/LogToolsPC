@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Logistics Toolbox Desktop V1.7 — Logistics Senawang</title>
+  <title>Logistics Toolbox Desktop V1.8 — Logistics Senawang</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
@@ -494,7 +494,7 @@
 <header class="dt-topbar">
   <div class="dt-brand">
     <h1>&#x1F4E6; Logistics Toolbox Desktop</h1>
-    <span class="dt-badge">V1.7</span>
+    <span class="dt-badge">V1.8</span>
     <span class="dt-pill" id="dtCountPill">0 REKOD</span>
   </div>
   <div class="dt-sync-area">
@@ -832,8 +832,8 @@ const SEED_LK = [
 ];
 
 let catData = [], fabData = [], aoData = [], lkData = [], manData = [];
-let gabRows = [{ qty: 20, idx: 0 }, { qty: 15, idx: 1 }];
-let mixRows = [{ qty: 20, idx: 0 }, { qty: 10, idx: 1 }];
+let gabRows = [{ qty: 20, key: '' }, { qty: 15, key: '' }];
+let mixRows = [{ qty: 20, key: '' }, { qty: 10, key: '' }];
 let kombFilter = 'ALL';
 let isSyncBusy = false;
 
@@ -842,6 +842,20 @@ const str = v => (v === null || v === undefined) ? '' : String(v).trim();
 const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const normH = v => str(v).toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim();
 const getApi = () => (localStorage.getItem(K_API) ?? DEFAULT_API).trim();
+
+function getItemKey(item) {
+  if (!item) return '';
+  return `${item.sheet || ''}||${item.article || ''}||${item.code || ''}||${item.size || ''}`;
+}
+
+function findItemByKey(list, key, fallbackIdx = 0) {
+  if (!list.length) return null;
+  if (key) {
+    const found = list.find(it => getItemKey(it) === key);
+    if (found) return found;
+  }
+  return list[fallbackIdx] || list[0];
+}
 
 function toast(msg) {
   const el = document.getElementById('dtToast');
@@ -1178,23 +1192,36 @@ function calcEstimator() {
 }
 
 function copyEstimatorWA() {
-  copyWA(`*Anggaran Kontena (Desktop V1.7)*\nSaiz: ${inL.value}m x ${inW.value}m x ${inH.value}m\n40'HC: *${res40.textContent.trim()}* | 20': *${res20.textContent.trim()}*`);
+  copyWA(`*Anggaran Kontena (Desktop V1.8)*\nSaiz: ${inL.value}m x ${inW.value}m x ${inH.value}m\n40'HC: *${res40.textContent.trim()}* | 20': *${res20.textContent.trim()}*`);
 }
 
 function validItems() { return allCatalog().filter(r => (r.c40 > 0) || (r.c20 > 0)); }
 
-function addGabRow() { if (gabRows.length < 5) { gabRows.push({ qty: 10, idx: 0 }); renderGabungan(); } }
-function addMixRow() { if (mixRows.length < 5) { mixRows.push({ qty: 10, idx: 0 }); renderCampuran(); } }
+function addGabRow() {
+  if (gabRows.length < 5) {
+    const list = validItems();
+    const nextItem = list[Math.min(gabRows.length, Math.max(0, list.length - 1))];
+    gabRows.push({ qty: 10, key: getItemKey(nextItem) });
+    renderGabungan();
+  }
+}
+
+function addMixRow() {
+  if (mixRows.length < 5) {
+    const list = validItems();
+    const nextItem = list[Math.min(mixRows.length, Math.max(0, list.length - 1))];
+    mixRows.push({ qty: 10, key: getItemKey(nextItem) });
+    renderCampuran();
+  }
+}
 
 function recalcGabunganOnly() {
   const list = validItems();
-  const q = (document.getElementById('gabSearch').value || '').toLowerCase();
-  const filtered = list.filter(r => !q || `${r.article} ${r.code} ${r.size}`.toLowerCase().includes(q));
-  const activeList = filtered.length ? filtered : list;
   let s40 = 0, s20 = 0, kg = 0, keFlag = false;
 
-  gabRows.forEach(row => {
-    const it = activeList[row.idx] || list[row.idx] || list[0];
+  gabRows.forEach((row, i) => {
+    const it = findItemByKey(list, row.key, i);
+    if (it && !row.key) row.key = getItemKey(it);
     if (it && row.qty > 0) {
       if (it.c40 > 0) s40 += row.qty / it.c40;
       if (it.c20 > 0) s20 += row.qty / it.c20;
@@ -1213,37 +1240,47 @@ function recalcGabunganOnly() {
 
 function renderGabungan() {
   const list = validItems();
-  const q = (document.getElementById('gabSearch').value || '').toLowerCase();
+  const q = (document.getElementById('gabSearch').value || '').toLowerCase().trim();
   const filtered = list.filter(r => !q || `${r.article} ${r.code} ${r.size}`.toLowerCase().includes(q));
-  const activeList = filtered.length ? filtered : list;
+  const baseOptions = (filtered.length ? filtered : list).slice(0, 120);
 
   document.getElementById('gabRows').innerHTML = gabRows.map((row, i) => {
-    const it = activeList[row.idx] || list[row.idx] || list[0];
-    const opts = activeList.slice(0, 120).map((item, idx) => `<option value="${idx}" ${item === it ? 'selected' : ''}>${esc(item.code || item.article)} (${esc(item.size || '-')})</option>`).join('');
-    return `<div class="dt-row-mix"><select class="dt-select" onchange="gabRows[${i}].idx=+this.value;recalcGabunganOnly()">${opts}</select><input type="number" class="dt-input" value="${row.qty}" min="1" oninput="gabRows[${i}].qty=+this.value||0;recalcGabunganOnly()"><button type="button" class="dt-btn-del" onclick="gabRows.splice(${i},1);renderGabungan()">&times;</button></div>`;
+    const selectedItem = findItemByKey(list, row.key, i);
+    if (selectedItem && !row.key) row.key = getItemKey(selectedItem);
+    const selectedKey = getItemKey(selectedItem);
+
+    const rowOptions = (selectedItem && !baseOptions.some(it => getItemKey(it) === selectedKey))
+      ? [selectedItem, ...baseOptions]
+      : baseOptions;
+
+    const opts = rowOptions.map(item => {
+      const k = getItemKey(item);
+      return `<option value="${esc(k)}" ${k === selectedKey ? 'selected' : ''}>${esc(item.code || item.article)} (${esc(item.size || '-')})</option>`;
+    }).join('');
+
+    return `<div class="dt-row-mix"><select class="dt-select" onchange="gabRows[${i}].key=this.value;recalcGabunganOnly()">${opts}</select><input type="number" class="dt-input" value="${row.qty}" min="1" oninput="gabRows[${i}].qty=+this.value||0;recalcGabunganOnly()"><button type="button" class="dt-btn-del" onclick="gabRows.splice(${i},1);renderGabungan()">&times;</button></div>`;
   }).join('');
 
   recalcGabunganOnly();
 }
 
-function copyGabWA() { copyWA(`*Keperluan Kontena (Desktop V1.7)*\n40'HC: *${gab40.textContent.trim()}* (${gab40Meta.textContent})\n20': *${gab20.textContent.trim()}*`); }
+function copyGabWA() { copyWA(`*Keperluan Kontena (Desktop V1.8)*\n40'HC: *${gab40.textContent.trim()}* (${gab40Meta.textContent})\n20': *${gab20.textContent.trim()}*`); }
 
 function recalcCampuranOnly() {
   const list = validItems();
   const target = document.getElementById('mixTarget').value;
-  const q = (document.getElementById('mixSearch').value || '').toLowerCase();
-  const filtered = list.filter(r => !q || `${r.article} ${r.code} ${r.size}`.toLowerCase().includes(q));
-  const activeList = filtered.length ? filtered : list;
   const limitKg = { '40': 25000, '20': 25000, t5: 5000, t10: 10000, tr20: 15000, tr40: 24000 }[target] || 25000;
-  let ratio = 0, units = 0, kg = 0;
+  let ratio = 0, units = 0, kg = 0, keFlag = false;
 
-  mixRows.forEach(row => {
-    const it = activeList[row.idx] || list[row.idx] || list[0];
+  mixRows.forEach((row, i) => {
+    const it = findItemByKey(list, row.key, i);
+    if (it && !row.key) row.key = getItemKey(it);
     if (it && row.qty > 0) {
       const cap = target === '20' ? it.c20 : it.c40;
       if (cap > 0) ratio += row.qty / cap;
       units += row.qty;
       if (it.gw) kg += row.qty * it.gw;
+      if (`${it.article} ${it.code}`.toUpperCase().includes('KE2300')) keFlag = true;
     }
   });
 
@@ -1252,25 +1289,37 @@ function recalcCampuranOnly() {
   document.getElementById('mixSpace').textContent = `Baki Ruang: ${Math.max(0, 100 - pct)}%`;
   document.getElementById('mixUnits').innerHTML = `${units} <span>pcs</span>`;
   document.getElementById('mixKg').textContent = `Berat: ${kg.toLocaleString()} / ${limitKg.toLocaleString()} kg`;
+  document.getElementById('mixSopBox').innerHTML = keFlag ? `<div class="dt-alert-sop"><strong>SOP KE2300:</strong> Wajib guna Forklift Pipe Attachment (3.8m) &amp; rekod keselamatan.</div>` : '';
   document.getElementById('mixWeightBox').innerHTML = kg > limitKg ? `<div class="dt-alert-warn"><strong>MELEBIHI HAD BERAT:</strong> ${kg.toLocaleString()} kg vs ${limitKg.toLocaleString()} kg.</div>` : '';
 }
 
 function renderCampuran() {
   const list = validItems();
-  const q = (document.getElementById('mixSearch').value || '').toLowerCase();
+  const q = (document.getElementById('mixSearch').value || '').toLowerCase().trim();
   const filtered = list.filter(r => !q || `${r.article} ${r.code} ${r.size}`.toLowerCase().includes(q));
-  const activeList = filtered.length ? filtered : list;
+  const baseOptions = (filtered.length ? filtered : list).slice(0, 120);
 
   document.getElementById('mixRows').innerHTML = mixRows.map((row, i) => {
-    const it = activeList[row.idx] || list[row.idx] || list[0];
-    const opts = activeList.slice(0, 120).map((item, idx) => `<option value="${idx}" ${item === it ? 'selected' : ''}>${esc(item.code || item.article)} (${esc(item.size || '-')})</option>`).join('');
-    return `<div class="dt-row-mix"><select class="dt-select" onchange="mixRows[${i}].idx=+this.value;recalcCampuranOnly()">${opts}</select><input type="number" class="dt-input" value="${row.qty}" min="1" oninput="mixRows[${i}].qty=+this.value||0;recalcCampuranOnly()"><button type="button" class="dt-btn-del" onclick="mixRows.splice(${i},1);renderCampuran()">&times;</button></div>`;
+    const selectedItem = findItemByKey(list, row.key, i);
+    if (selectedItem && !row.key) row.key = getItemKey(selectedItem);
+    const selectedKey = getItemKey(selectedItem);
+
+    const rowOptions = (selectedItem && !baseOptions.some(it => getItemKey(it) === selectedKey))
+      ? [selectedItem, ...baseOptions]
+      : baseOptions;
+
+    const opts = rowOptions.map(item => {
+      const k = getItemKey(item);
+      return `<option value="${esc(k)}" ${k === selectedKey ? 'selected' : ''}>${esc(item.code || item.article)} (${esc(item.size || '-')})</option>`;
+    }).join('');
+
+    return `<div class="dt-row-mix"><select class="dt-select" onchange="mixRows[${i}].key=this.value;recalcCampuranOnly()">${opts}</select><input type="number" class="dt-input" value="${row.qty}" min="1" oninput="mixRows[${i}].qty=+this.value||0;recalcCampuranOnly()"><button type="button" class="dt-btn-del" onclick="mixRows.splice(${i},1);renderCampuran()">&times;</button></div>`;
   }).join('');
 
   recalcCampuranOnly();
 }
 
-function copyMixWA() { copyWA(`*Muatan Campuran (Desktop V1.7)*\nRuang: *${mixPct.textContent.trim()}*\nUnit: *${mixUnits.textContent.trim()}* (${mixKg.textContent})`); }
+function copyMixWA() { copyWA(`*Muatan Campuran (Desktop V1.8)*\nRuang: *${mixPct.textContent.trim()}*\nUnit: *${mixUnits.textContent.trim()}* (${mixKg.textContent})`); }
 
 function populateSelects() {
   const catalog = allCatalog();
