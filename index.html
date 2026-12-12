@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Logistics Toolbox Desktop V1.0 — Logistics Senawang</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --navy: #0a2540;
+      --navy-2: #10375c;
+      --accent: #0284c7;
+      --green: #059669;
+      --bg: #eef2f6;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --input-bg: #fefce8;
+      --input-border: #eab308;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    /* Top Bar Desktop */
+    .dt-topbar {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 100%);
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+    }
+
+    .dt-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dt-brand h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .dt-badge {
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .dt-pill {
+      background: rgba(16, 185, 129, 0.22);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #6ee7b7;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .dt-sync-area {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .dt-status {
+      font-size: 12px;
+      color: #e2e8f0;
+      line-height: 1.35;
+    }
+
+    .dt-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #fbbf24;
+      margin-right: 6px;
+    }
+
+    .dt-dot.live { background: #34d399; }
+    .dt-dot.err { background: #f87171; }
+
+    .dt-btn {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .dt-btn:hover { background: rgba(255, 255, 255, 0.24); }
+    .dt-btn.green {
+      background: rgba(16, 185, 129, 0.25);
+      border-color: rgba(52, 211, 153, 0.5);
+      color: #a7f3d0;
+    }
+
+    /* Main Layout */
+    .dt-layout {
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      min-height: calc(100vh - 60px);
+    }
+
+    .dt-sidebar {
+      background: linear-gradient(180deg, var(--navy) 0%, #07192c 100%);
+      color: #cbd5e1;
+      padding: 14px 10px;
+      border-right: 1px solid #1e293b;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .dt-side-title {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #94a3b8;
+      padding: 4px 10px;
+    }
+
+    .dt-nav {
+      width: 100%;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #cbd5e1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .dt-nav:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+    }
+
+    .dt-nav.active {
+      background: rgba(2, 132, 199, 0.28);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #fff;
+    }
+
+    .dt-note-box {
+      margin-top: auto;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+
+    .dt-content {
+      padding: 18px 22px 36px;
+      min-width: 0;
+    }
+
+    .dt-page { display: none; }
+    .dt-page.active { display: block; }
+
+    .dt-split {
+      display: grid;
+      grid-template-columns: minmax(340px, 420px) minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .dt-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .dt-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      min-width: 0;
+    }
+
+    .dt-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .dt-card-title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--navy);
+    }
+
+    .dt-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .dt-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 4px;
+    }
+
+    .dt-input-yellow {
+      width: 100%;
+      padding: 9px 11px;
+      font-size: 14.5px;
+      font-weight: 800;
+      background: var(--input-bg);
+      border: 1.5px solid #fde047;
+      border-radius: 9px;
+      color: var(--text);
+    }
+
+    .dt-input-yellow:focus {
+      outline: none;
+      border-color: var(--input-border);
+    }
+
+    .dt-input, .dt-select {
+      width: 100%;
+      padding: 9px 11px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: #f8fafc;
+      color: var(--text);
+    }
+
+    .dt-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .dt-preset {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .dt-preset:hover {
+      background: #e0f2fe;
+      border-color: #38bdf8;
+      color: #0369a1;
+    }
+
+    .dt-res-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .dt-res-box {
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px;
+      background: #fff;
+    }
+
+    .dt-res-box.hi {
+      border-color: #7dd3fc;
+      background: #f8fcff;
+    }
+
+    .dt-res-big {
+      font-size: 24px;
+      font-weight: 900;
+      margin: 4px 0 6px;
+    }
+
+    .dt-res-big span { font-size: 13px; font-weight: 700; color: var(--muted); }
+
+    .dt-wa-btn {
+      background: #ecfdf5;
+      border: 1.5px solid #6ee7b7;
+      color: #047857;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .dt-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    th {
+      background: #0f172a;
+      color: #f8fafc;
+      text-align: left;
+      padding: 10px 12px;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 9px 12px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .dt-row-mix {
+      display: grid;
+      grid-template-columns: 1.7fr 0.7fr auto;
+      gap: 8px;
+      margin-bottom: 8px;
+      align-items: center;
+    }
+
+    .dt-btn-add {
+      width: 100%;
+      padding: 9px;
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px dashed #38bdf8;
+      border-radius: 9px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .dt-btn-del {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: none;
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .dt-alert-warn {
+      margin-top: 10px;
+      background: #fef2f2;
+      border: 1.5px solid #f87171;
+      border-left: 5px solid #dc2626;
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: #991b1b;
+      font-size: 12px;
+    }
+
+    .dt-alert-sop {
+      margin-top: 10px;
+      background: #fffbeb;
+      border: 1.5px solid #f59e0b;
+      border-left: 5px solid #d97706;
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: #92400e;
+      font-size: 12px;
+    }
+
+    .dt-rec-box {
+      margin-top: 12px;
+      background: #ecfdf5;
+      border: 1.5px solid #34d399;
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .dt-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .dt-chip {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: #475569;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .dt-chip.active {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+
+    /* Modal */
+    .dt-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 200;
+    }
+
+    .dt-modal.open { display: flex; }
+
+    .dt-modal-card {
+      background: #fff;
+      border-radius: 14px;
+      max-width: 460px;
+      width: 100%;
+      padding: 16px;
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+
+    .dt-toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 300;
+    }
+
+    .dt-toast.show { opacity: 1; }
+
+    @media (max-width: 980px) {
+      .dt-layout, .dt-split { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="dt-topbar">
+  <div class="dt-brand">
+    <h1>&#x1F4E6; Logistics Toolbox Desktop</h1>
+    <span class="dt-badge">V1.0</span>
+    <span class="dt-pill" id="dtCountPill">0 REKOD</span>
+  </div>
+  <div class="dt-sync-area">
+    <div class="dt-status">
+      <div><span class="dt-dot" id="dtSyncDot"></span><span id="dtSyncText">Loading Capacity V3.0</span></div>
+      <div style="font-size:11px;color:#94a3b8;" id="dtLastSync">Sync terakhir: Belum pernah</div>
+    </div>
+    <button type="button" class="dt-btn green" onclick="openAddModal()">+ Rekod</button>
+    <button type="button" class="dt-btn" onclick="openApiModal()">&#x2699; API</button>
+    <button type="button" class="dt-btn" onclick="openBackupModal()">&#x1F4BE; Backup / Excel</button>
+    <button type="button" class="dt-btn" id="dtBtnSync" onclick="syncSheet(true)">&#x21bb; Sync</button>
+  </div>
+</header>
+
+<div class="dt-layout">
+  <aside class="dt-sidebar">
+    <div class="dt-side-title">Menu Desktop</div>
+    <button type="button" class="dt-nav active" id="nav-anggaran" onclick="switchTab('anggaran')">&#x1F4D0; Anggaran Saiz</button>
+    <button type="button" class="dt-nav" id="nav-gabungan" onclick="switchTab('gabungan')">&#x1F4E6; Keperluan Kontena</button>
+    <button type="button" class="dt-nav" id="nav-campuran" onclick="switchTab('campuran')">&#x1F9E9; Muatan Campuran</button>
+    <button type="button" class="dt-nav" id="nav-lori" onclick="switchTab('lori')">&#x1F69B; Carian &amp; Cadangan Lori</button>
+    <button type="button" class="dt-nav" id="nav-kombinasi" onclick="switchTab('kombinasi')">&#x1F5C2; Rujukan Kombinasi</button>
+    <button type="button" class="dt-nav" id="nav-katalog" onclick="switchTab('katalog')">&#x1F4CB; Katalog V3.0</button>
+
+    <div class="dt-note-box">
+      <div><strong>Sheet Kongsi:</strong> Loading Capacity V3.0</div>
+      <div style="margin-top:6px;"><strong>Roll Asas:</strong> KE 4m &bull; ENM 4.5m &bull; PET 5m</div>
+      <div style="margin-top:6px;"><strong>Pallet PVD:</strong> 22 roll/pallet (2.2m), max Lori 40' = 20 pallet (440 roll).</div>
+    </div>
+  </aside>
+
+  <main class="dt-content">
+    <!-- 1. ANGGARAN SAIZ -->
+    <section id="page-anggaran" class="dt-page active">
+      <div class="dt-split">
+        <div class="dt-stack">
+          <div class="dt-card">
+            <div class="dt-card-head">
+              <h2 class="dt-card-title">1. Dimensi Barangan (Meter)</h2>
+              <span id="dtMatchBadge" style="font-size:11px;font-weight:800;color:#0369a1;">-</span>
+            </div>
+            <div class="dt-grid-2">
+              <div><label>Length L (m)</label><input type="number" step="0.01" id="inL" class="dt-input-yellow" value="2.2" oninput="calcEstimator()"></div>
+              <div><label>Width W (m) / Dia</label><input type="number" step="0.01" id="inW" class="dt-input-yellow" value="0.9" oninput="calcEstimator()"></div>
+              <div><label>High H (m) / Dia</label><input type="number" step="0.01" id="inH" class="dt-input-yellow" value="0.8" oninput="calcEstimator()"></div>
+              <div><label>GW / Unit (kg) [Pilihan]</label><input type="number" step="0.1" id="inGW" class="dt-input-yellow" oninput="calcEstimator()"></div>
+            </div>
+            <div class="dt-presets">
+              <button type="button" class="dt-preset" onclick="setDim(1.7,0.8,0.65)">1.7&times;0.8&times;0.65</button>
+              <button type="button" class="dt-preset" onclick="setDim(1.8,0.85,0.75)">1.8&times;0.85&times;0.75</button>
+              <button type="button" class="dt-preset" onclick="setDim(2.5,1.0,1.0)">2.5&times;1.0&times;1.0</button>
+              <button type="button" class="dt-preset" onclick="setDim(4.0,0.6,0.6)">Roll 4.0m&times;&Oslash;0.60m</button>
+              <button type="button" class="dt-preset" onclick="setDim(1.1,1.1,2.2)">Pallet PVD 1.1&times;1.1&times;2.2m</button>
+            </div>
+          </div>
+
+          <div class="dt-card">
+            <div class="dt-card-head">
+              <h2 class="dt-card-title">2. Keputusan Kapasiti Kontena</h2>
+              <button type="button" class="dt-wa-btn" onclick="copyEstimatorWA()">&#x1F4CB; Salin WA</button>
+            </div>
+            <div class="dt-res-grid">
+              <div class="dt-res-box hi">
+                <div style="font-size:11px;font-weight:800;color:#0284c7;">CONTAINER 40' HC</div>
+                <div class="dt-res-big" id="res40">0 <span>pcs</span></div>
+                <div style="font-size:12px;" id="res40Sub">-</div>
+              </div>
+              <div class="dt-res-box">
+                <div style="font-size:11px;font-weight:800;color:#475569;">CONTAINER 20'</div>
+                <div class="dt-res-big" id="res20">0 <span>pcs</span></div>
+                <div style="font-size:12px;" id="res20Sub">-</div>
+              </div>
+            </div>
+            <div id="estWeightAlert"></div>
+          </div>
+        </div>
+
+        <div class="dt-stack">
+          <div class="dt-card">
+            <div class="dt-card-head"><h2 class="dt-card-title">3. Item Sepadan 'FAB (Internal)'</h2></div>
+            <div class="dt-table-wrap">
+              <table>
+                <thead><tr><th>Article</th><th>Item Code</th><th>Size</th><th>20'</th><th>40'</th></tr></thead>
+                <tbody id="fabMatchBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="dt-card">
+            <div class="dt-card-head"><h2 class="dt-card-title">4. Pecahan Susunan Fizikal (Teori)</h2></div>
+            <div class="dt-table-wrap">
+              <table>
+                <thead><tr><th>Kontena</th><th>Fold (L)</th><th>Layer (W)</th><th>Layer (H)</th><th>Isipadu</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>40' HC</strong></td><td id="t40L">-</td><td id="t40W">-</td><td id="t40H">-</td><td id="t40V">-</td></tr>
+                  <tr><td><strong>20' Std</strong></td><td id="t20L">-</td><td id="t20W">-</td><td id="t20H">-</td><td id="t20V">-</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. KEPERLUAN KONTENA -->
+    <section id="page-gabungan" class="dt-page">
+      <div class="dt-split">
+        <div class="dt-card">
+          <div class="dt-card-head"><h2 class="dt-card-title">1. Pesanan Item (Hingga 5 Baris)</h2></div>
+          <input type="text" id="gabSearch" class="dt-input" style="margin-bottom:10px;" placeholder="Cari kod item, artikel, saiz..." oninput="renderGabungan()">
+          <div id="gabRows"></div>
+          <button type="button" class="dt-btn-add" onclick="addGabRow()">+ Tambah Baris</button>
+          <div id="gabSopBox"></div>
+        </div>
+        <div class="dt-card">
+          <div class="dt-card-head">
+            <h2 class="dt-card-title">2. Jumlah Keperluan Kontena</h2>
+            <button type="button" class="dt-wa-btn" onclick="copyGabWA()">&#x1F4CB; Salin WA</button>
+          </div>
+          <div class="dt-res-grid">
+            <div class="dt-res-box hi">
+              <div style="font-size:11px;font-weight:800;color:#0284c7;">JIKA GUNA 40' HC</div>
+              <div class="dt-res-big" id="gab40">0.00 <span>kontena</span></div>
+              <div style="font-size:12px;" id="gab40Meta">-</div>
+            </div>
+            <div class="dt-res-box">
+              <div style="font-size:11px;font-weight:800;color:#475569;">JIKA GUNA 20' STD</div>
+              <div class="dt-res-big" id="gab20">0.00 <span>kontena</span></div>
+              <div style="font-size:12px;" id="gab20Meta">-</div>
+            </div>
+          </div>
+          <div id="gabWeightBox"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. MUATAN CAMPURAN -->
+    <section id="page-campuran" class="dt-page">
+      <div class="dt-split">
+        <div class="dt-card">
+          <div class="dt-card-head"><h2 class="dt-card-title">1. Muatan Campuran</h2></div>
+          <div style="margin-bottom:10px;">
+            <label>Sasaran Kontena / Lori</label>
+            <select id="mixTarget" class="dt-select" onchange="renderCampuran()">
+              <option value="40">Kontena 40' / 40'HC (Had 25,000 kg)</option>
+              <option value="20">Kontena 20' Std (Had 25,000 kg)</option>
+              <option value="t5">Lori 5 Tan (Had 5,000 kg)</option>
+              <option value="t10">Lori 10 Tan (Had 10,000 kg)</option>
+              <option value="tr20">Lori 30' / Treler 20' (Had 15,000 kg)</option>
+              <option value="tr40">Treler 40' (Had 24,000 kg)</option>
+            </select>
+          </div>
+          <input type="text" id="mixSearch" class="dt-input" style="margin-bottom:10px;" placeholder="Cari item campuran..." oninput="renderCampuran()">
+          <div id="mixRows"></div>
+          <button type="button" class="dt-btn-add" onclick="addMixRow()">+ Tambah Item</button>
+          <div id="mixSopBox"></div>
+        </div>
+        <div class="dt-card">
+          <div class="dt-card-head">
+            <h2 class="dt-card-title">2. Status Ruang &amp; Berat</h2>
+            <button type="button" class="dt-wa-btn" onclick="copyMixWA()">&#x1F4CB; Salin WA</button>
+          </div>
+          <div class="dt-res-grid">
+            <div class="dt-res-box hi">
+              <div style="font-size:11px;font-weight:800;color:#0284c7;">RUANG DIGUNAKAN</div>
+              <div class="dt-res-big" id="mixPct">0%</div>
+              <div style="font-size:12px;" id="mixSpace">-</div>
+            </div>
+            <div class="dt-res-box">
+              <div style="font-size:11px;font-weight:800;color:#475569;">JUMLAH &amp; BERAT</div>
+              <div class="dt-res-big" id="mixUnits">0 <span>pcs</span></div>
+              <div style="font-size:12px;" id="mixKg">-</div>
+            </div>
+          </div>
+          <div id="mixWeightBox"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. CARIAN & CADANGAN LORI -->
+    <section id="page-lori" class="dt-page">
+      <div class="dt-split">
+        <div class="dt-card">
+          <div class="dt-card-head"><h2 class="dt-card-title">1. Tapis &amp; Kuantiti Lori</h2></div>
+          <input type="text" id="loriSearch" class="dt-input" style="margin-bottom:10px;" placeholder="Cari Article, Code, Saiz..." oninput="renderLori()">
+          <div class="dt-grid-2">
+            <div><label>Article</label><select id="loriArt" class="dt-select" onchange="renderLori()"></select></div>
+            <div><label>Kuantiti (Unit)</label><input type="number" id="loriQty" class="dt-input-yellow" min="1" oninput="renderLori()"></div>
+          </div>
+          <div id="loriRecBox" class="dt-rec-box" style="display:none;">
+            <div style="font-size:11px;font-weight:800;color:#047857;">CADANGAN LORI</div>
+            <div style="font-size:17px;font-weight:900;color:#064e3b;margin:4px 0;" id="loriRecTitle">-</div>
+            <div style="font-size:12px;" id="loriRecDesc">-</div>
+          </div>
+        </div>
+        <div class="dt-card">
+          <div class="dt-card-head"><h2 class="dt-card-title">2. Jadual Article Out</h2></div>
+          <div class="dt-table-wrap">
+            <table>
+              <thead><tr><th>Loading</th><th>Article</th><th>Code</th><th>Saiz</th><th>GW</th><th>Lori / Treler</th></tr></thead>
+              <tbody id="loriBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. RUJUKAN KOMBINASI -->
+    <section id="page-kombinasi" class="dt-page">
+      <div class="dt-card">
+        <div class="dt-card-head"><h2 class="dt-card-title">Rujukan Kombinasi &amp; Piawaian Muatan</h2></div>
+        <div class="dt-chips" id="kombChips">
+          <button type="button" class="dt-chip active" data-kf="ALL" onclick="setKombFilter('ALL',this)">Semua</button>
+          <button type="button" class="dt-chip" data-kf="ACTUAL" onclick="setKombFilter('ACTUAL',this)">Rekod Trip</button>
+          <button type="button" class="dt-chip" data-kf="RULES" onclick="setKombFilter('RULES',this)">Rujukan Standard</button>
+        </div>
+        <input type="text" id="kombSearch" class="dt-input" style="margin-bottom:10px;" placeholder="Cari kod, kenderaan, saiz, catatan..." oninput="renderKombinasi()">
+        <div class="dt-table-wrap">
+          <table>
+            <thead><tr><th>Tarikh</th><th>Kod Produk</th><th>Saiz</th><th>Kenderaan</th><th>Kombinasi</th><th>Roll</th><th>Catatan</th></tr></thead>
+            <tbody id="kombBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. KATALOG V3.0 -->
+    <section id="page-katalog" class="dt-page">
+      <div class="dt-card">
+        <div class="dt-card-head"><h2 class="dt-card-title">Katalog Penuh (Loading Capacity V3.0)</h2></div>
+        <div class="dt-grid-3">
+          <input type="text" id="catSearch" class="dt-input" placeholder="Cari kod, artikel, saiz..." oninput="renderCatalog()">
+          <select id="catSheet" class="dt-select" onchange="renderCatalog()">
+            <option value="ALL">Semua Helaian</option>
+            <option value="MANUAL">Rekod Manual</option>
+            <option value="Rekod App">Rekod App</option>
+            <option value="Upcoming SA">Upcoming SA</option>
+            <option value="Article Out">Article Out</option>
+            <option value="Fab (Internal)">Fab (Internal)</option>
+            <option value="SA (Internal)">SA (Internal)</option>
+            <option value="NW (Internal)">NW (Internal)</option>
+            <option value="Woven (Internal)">Woven (Internal)</option>
+            <option value="Bentoliner (Internal)">Bentoliner (Internal)</option>
+            <option value="SC">SC</option>
+            <option value="Enquiry">Enquiry</option>
+          </select>
+          <select id="catArt" class="dt-select" onchange="renderCatalog()"><option value="">Semua Article</option></select>
+        </div>
+        <div class="dt-table-wrap">
+          <table>
+            <thead><tr><th>Helaian</th><th>Article</th><th>Item Code</th><th>Saiz</th><th>GW</th><th>20'</th><th>40'HC</th><th>Tarikh</th></tr></thead>
+            <tbody id="catBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- MODAL TAMBAH REKOD -->
+<div class="dt-modal" id="addModal" onclick="if(event.target===this) closeModal('addModal')">
+  <div class="dt-modal-card">
+    <div class="dt-card-head">
+      <h2 class="dt-card-title">Tambah Rekod ke Google Sheet</h2>
+      <button type="button" class="dt-btn-del" onclick="closeModal('addModal')">&times;</button>
+    </div>
+    <div style="margin-bottom:8px;">
+      <label>Tab Sasaran</label>
+      <select id="mTab" class="dt-select">
+        <option value="Rekod App">Rekod App (Kontena 20' &amp; 40'HC)</option>
+        <option value="Article Out">Article Out (Lori / Treler)</option>
+      </select>
+    </div>
+    <div class="dt-grid-2">
+      <div><label>Article *</label><input type="text" id="mArt" class="dt-input"></div>
+      <div><label>Item Code *</label><input type="text" id="mCode" class="dt-input"></div>
+      <div><label>Saiz</label><input type="text" id="mSize" class="dt-input"></div>
+      <div><label>GW (kg)</label><input type="number" step="0.1" id="mGw" class="dt-input"></div>
+      <div><label>20'</label><input type="number" id="mC20" class="dt-input"></div>
+      <div><label>40'HC</label><input type="number" id="mC40" class="dt-input"></div>
+    </div>
+    <div style="margin-bottom:10px;"><label>Nota / Susunan</label><input type="text" id="mNote" class="dt-input"></div>
+    <button type="button" class="dt-btn-add" style="background:#0a2540;color:#fff;border:none;" onclick="saveNewRecord()">Simpan &amp; Hantar ke Sheet</button>
+  </div>
+</div>
+
+<!-- MODAL API -->
+<div class="dt-modal" id="apiModal" onclick="if(event.target===this) closeModal('apiModal')">
+  <div class="dt-modal-card">
+    <div class="dt-card-head">
+      <h2 class="dt-card-title">URL Google Apps Script</h2>
+      <button type="button" class="dt-btn-del" onclick="closeModal('apiModal')">&times;</button>
+    </div>
+    <div style="margin-bottom:10px;">
+      <label>Web App URL (.../exec)</label>
+      <input type="url" id="apiUrlInput" class="dt-input" placeholder="https://script.google.com/macros/s/.../exec">
+    </div>
+    <button type="button" class="dt-btn-add" style="background:#0284c7;color:#fff;border:none;" onclick="saveApiUrl()">Simpan &amp; Sync</button>
+  </div>
+</div>
+
+<!-- MODAL BACKUP / EXCEL -->
+<div class="dt-modal" id="backupModal" onclick="if(event.target===this) closeModal('backupModal')">
+  <div class="dt-modal-card">
+    <div class="dt-card-head">
+      <h2 class="dt-card-title">Backup JSON &amp; Muat Naik Excel</h2>
+      <button type="button" class="dt-btn-del" onclick="closeModal('backupModal')">&times;</button>
+    </div>
+    <div class="dt-grid-2">
+      <button type="button" class="dt-btn-add" onclick="exportJson()">Salin JSON Manual</button>
+      <label class="dt-btn-add" style="text-align:center;cursor:pointer;">Pilih Fail Excel (.xlsx)
+        <input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="onExcelFile(event)">
+      </label>
+    </div>
+    <textarea id="jsonArea" class="dt-input" style="height:110px;" placeholder="Tampal JSON untuk import..."></textarea>
+    <button type="button" class="dt-btn-add" style="margin-top:8px;" onclick="importJson()">Import JSON</button>
+  </div>
+</div>
+
+<div class="dt-toast" id="dtToast">Disalin!</div>
+
+<script>
+const SHEET_ID = '1KN1aFkJ-62OVTvQRvsjb-YQPV1yNQ4F5bdf7eQZ2A6M';
+const DEFAULT_API = 'https://script.google.com/macros/s/AKfycby-H9ZCVegUg6dUzVMHww1RwGryIHYOu8dhdKMiEL_uxhdipYAgUSx9nUQCXUx5zcYg/exec';
+const K_CAT = 'dt_v1_cat', K_FAB = 'dt_v1_fab', K_AO = 'dt_v1_ao', K_LK = 'dt_v1_lk', K_MAN = 'dt_v1_man', K_API = 'solmax_v5_apps_script_url', K_SYNC = 'dt_v1_last_sync';
+
+const SEED_FAB = [
+  { article: 'GT1000M', code: 'SGT1000M 157 250 L5F20', size: '15.7m / 25.0m', L: 2.2, W: 0.9, H: 0.8, c20: 16, c40: 45, gw: 340 },
+  { article: 'GT650MC', code: 'SGT650MC 095 115 L2F20', size: '9.5m / 11.5m', L: 2.5, W: 0.85, H: 0.85, c20: 12, c40: 24, gw: 185 }
+];
+
+const SEED_LK = [
+  { tarikh: '2026-11-27', kod: 'PET10050M 000 500', saiz: '5m', kenderaan: 'Lori 5 Tan', kombinasi: '100m (20), 140m (1), 160m (1)', jumlahRoll: 22, catatan: 'Roll PET 5m', isMasterRule: false },
+  { tarikh: '2026-11-27', kod: 'PVD (Standard Pallet)', saiz: '1.1m x 1.1m', kenderaan: "Lori 40'", kombinasi: '20 pallet x 22 roll (Tinggi 2.2m)', jumlahRoll: 440, catatan: 'Max Lori 40\' = 20 pallet (440 roll)', isMasterRule: true }
+];
+
+let catData = [], fabData = [], aoData = [], lkData = [], manData = [];
+let gabRows = [{ qty: 20, idx: 0 }, { qty: 15, idx: 1 }];
+let mixRows = [{ qty: 20, idx: 0 }, { qty: 10, idx: 1 }];
+let kombFilter = 'ALL';
+
+const num = v => { const m = String(v ?? '').replace(/,/g, '').match(/-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : null; };
+const str = v => (v === null || v === undefined) ? '' : String(v).trim();
+const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const getApi = () => (localStorage.getItem(K_API) ?? DEFAULT_API).trim();
+
+function toast(msg) {
+  const el = document.getElementById('dtToast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+function copyWA(txt) {
+  navigator.clipboard?.writeText(txt).then(() => toast('Disalin untuk WhatsApp!')).catch(() => prompt('Salin teks ini:', txt));
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.dt-page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.dt-nav').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+  renderActivePage(name);
+}
+
+function renderActivePage(name) {
+  if (name === 'anggaran') calcEstimator();
+  else if (name === 'gabungan') renderGabungan();
+  else if (name === 'campuran') renderCampuran();
+  else if (name === 'lori') renderLori();
+  else if (name === 'kombinasi') renderKombinasi();
+  else if (name === 'katalog') renderCatalog();
+}
+
+function allCatalog() { return [...manData, ...catData]; }
+
+function loadCache() {
+  catData = JSON.parse(localStorage.getItem(K_CAT) || '[]');
+  fabData = JSON.parse(localStorage.getItem(K_FAB) || 'null') || SEED_FAB;
+  aoData = JSON.parse(localStorage.getItem(K_AO) || '[]');
+  lkData = JSON.parse(localStorage.getItem(K_LK) || 'null') || SEED_LK;
+  manData = JSON.parse(localStorage.getItem(K_MAN) || '[]');
+  const ls = localStorage.getItem(K_SYNC);
+  if (ls) document.getElementById('dtLastSync').textContent = 'Sync terakhir: ' + new Date(ls).toLocaleString('ms-MY');
+  updatePill();
+  populateSelects();
+  calcEstimator();
+}
+
+function updatePill() {
+  document.getElementById('dtCountPill').textContent = `${allCatalog().length} REKOD`;
+}
+
+function parseRowsBySheet(sheetName, rows) {
+  if (!Array.isArray(rows) || rows.length < 2) return;
+  const sLow = sheetName.toLowerCase();
+  if (sLow.includes('log kombinasi')) {
+    lkData = rows.slice(1).filter(r => str(r[1]) || str(r[4])).map(r => ({
+      tarikh: str(r[0]) || '-', kod: str(r[1]), saiz: str(r[2]), kenderaan: str(r[3]),
+      kombinasi: str(r[4]), jumlahRoll: num(r[5]), catatan: str(r[6]),
+      isMasterRule: str(r[1]).toLowerCase().includes('rujukan') || str(r[1]).toLowerCase().includes('standard')
+    }));
+    return;
+  }
+  if (sLow.includes('article out')) {
+    aoData = rows.slice(3).filter(r => str(r[1]) || str(r[2])).map(r => ({
+      loadingTime: str(r[0]), article: str(r[1]), code: str(r[2]), size: str(r[3]),
+      gw: num(r[4]), totalWeight: num(r[5]),
+      trucks: { t1: num(r[6]), t3: num(r[7]), t5: num(r[8]), t10: num(r[9]), tr20: num(r[10]), tr40: num(r[11]) },
+      note: str(r[12])
+    }));
+  }
+  const parsed = rows.slice(1).filter(r => str(r[0]) || str(r[1])).map(r => ({
+    sheet: sheetName, article: str(r[0]) || str(r[1]), code: str(r[1]) || str(r[0]),
+    size: str(r[2]), gw: num(r[4]), c20: num(r[5]), c40: num(r[6]), update: str(r[8]) || '-'
+  }));
+  catData = catData.filter(x => x.sheet !== sheetName).concat(parsed);
+}
+
+async function syncSheet(notify = false) {
+  const btn = document.getElementById('dtBtnSync');
+  const dot = document.getElementById('dtSyncDot');
+  const txt = document.getElementById('dtSyncText');
+  btn.disabled = true;
+  txt.textContent = 'Menyegerak Google Sheet...';
+  try {
+    const url = getApi();
+    if (!url) throw new Error('Tiada URL Apps Script');
+    const resp = await fetch(`${url}${url.includes('?') ? '&' : '?'}_t=${Date.now()}`, { redirect: 'follow' });
+    const json = await resp.json();
+    if (!json.ok || !json.sheets) throw new Error('Respons tidak sah');
+    catData = [];
+    Object.keys(json.sheets).forEach(s => parseRowsBySheet(s, json.sheets[s]));
+    const now = new Date().toISOString();
+    localStorage.setItem(K_CAT, JSON.stringify(catData));
+    localStorage.setItem(K_AO, JSON.stringify(aoData));
+    localStorage.setItem(K_LK, JSON.stringify(lkData));
+    localStorage.setItem(K_SYNC, now);
+    dot.className = 'dt-dot live';
+    txt.textContent = `Live Sync (${allCatalog().length} item • ${lkData.length} log)`;
+    document.getElementById('dtLastSync').textContent = 'Sync terakhir: ' + new Date(now).toLocaleString('ms-MY');
+    updatePill();
+    populateSelects();
+    renderActivePage(document.querySelector('.dt-page.active').id.replace('page-', ''));
+    if (notify) toast('Berjaya sync dari Google Sheet!');
+  } catch (e) {
+    dot.className = 'dt-dot err';
+    txt.textContent = `Mod Cache (${allCatalog().length} item)`;
+    if (notify) toast('Gagal sync terus — guna data cache/seed.');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function setDim(L, W, H) {
+  document.getElementById('inL').value = L;
+  document.getElementById('inW').value = W;
+  document.getElementById('inH').value = H;
+  calcEstimator();
+}
+
+function calcEstimator() {
+  const L = parseFloat(document.getElementById('inL').value) || 0;
+  const W = parseFloat(document.getElementById('inW').value) || 0;
+  const H = parseFloat(document.getElementById('inH').value) || 0;
+  const gw = num(document.getElementById('inGW').value);
+
+  const n40L = L > 0 ? Math.floor(12 / L) : 0, n40W = W > 0 ? Math.floor(2.28 / W) : 0, n40H = H > 0 ? Math.floor(2.59 / H) : 0;
+  const n20L = L > 0 ? Math.floor(6 / L) : 0, n20W = W > 0 ? Math.floor(2.28 / W) : 0, n20H = H > 0 ? Math.floor(2.28 / H) : 0;
+  const th40 = n40L * n40W * n40H, th20 = n20L * n20W * n20H;
+
+  document.getElementById('t40L').textContent = L > 0 ? `${(12/L).toFixed(2)} (${n40L})` : '-';
+  document.getElementById('t40W').textContent = W > 0 ? (2.28/W).toFixed(2) : '-';
+  document.getElementById('t40H').textContent = H > 0 ? (2.59/H).toFixed(2) : '-';
+  document.getElementById('t40V').textContent = `${(L*W*H).toFixed(2)} m³`;
+
+  document.getElementById('t20L').textContent = L > 0 ? `${(6/L).toFixed(2)} (${n20L})` : '-';
+  document.getElementById('t20W').textContent = W > 0 ? (2.28/W).toFixed(2) : '-';
+  document.getElementById('t20H').textContent = H > 0 ? (2.28/H).toFixed(2) : '-';
+  document.getElementById('t20V').textContent = `${(L*W*H).toFixed(2)} m³`;
+
+  const matches = fabData.filter(r => Math.abs(r.L - L) <= 0.05 && Math.abs(r.W - W) <= 0.05 && Math.abs(r.H - H) <= 0.05);
+  const p40 = matches.length ? Math.round(matches.reduce((a, b) => a + (b.c40 || th40), 0) / matches.length) : th40;
+  const p20 = matches.length ? Math.round(matches.reduce((a, b) => a + (b.c20 || th20), 0) / matches.length) : th20;
+
+  document.getElementById('dtMatchBadge').textContent = matches.length ? `${matches.length} REKOD FAB` : 'TEORI ASAS';
+  document.getElementById('res40').innerHTML = `${p40} <span>pcs</span>`;
+  document.getElementById('res20').innerHTML = `${p20} <span>pcs</span>`;
+  document.getElementById('res40Sub').textContent = gw ? `Berat: ${(p40 * gw).toLocaleString()} kg` : (matches.length ? 'Data Sebenar FAB' : 'Kiraan Dimensi');
+  document.getElementById('res20Sub').textContent = gw ? `Berat: ${(p20 * gw).toLocaleString()} kg` : (matches.length ? 'Data Sebenar FAB' : 'Kiraan Dimensi');
+
+  document.getElementById('fabMatchBody').innerHTML = matches.length
+    ? matches.map(m => `<tr><td><strong>${esc(m.article)}</strong></td><td>${esc(m.code)}</td><td>${esc(m.size)}</td><td>${m.c20 || '-'}</td><td><strong>${m.c40 || '-'}</strong></td></tr>`).join('')
+    : `<tr><td colspan="5" style="text-align:center;color:#64748b;">Tiada padanan langsung dalam Fab (Internal).</td></tr>`;
+
+  const w40 = gw ? p40 * gw : 0;
+  document.getElementById('estWeightAlert').innerHTML = w40 > 25000
+    ? `<div class="dt-alert-warn"><strong>AMARAN HAD BERAT:</strong> ${w40.toLocaleString()} kg melebihi 25,000 kg bagi 40'HC.</div>`
+    : '';
+}
+
+function copyEstimatorWA() {
+  copyWA(`*Anggaran Kontena (Desktop V1.0)*\nSaiz: ${inL.value}m x ${inW.value}m x ${inH.value}m\n40'HC: *${res40.textContent.trim()}* | 20': *${res20.textContent.trim()}*`);
+}
+
+function validItems() { return allCatalog().filter(r => (r.c40 > 0) || (r.c20 > 0)); }
+
+function addGabRow() { if (gabRows.length < 5) { gabRows.push({ qty: 10, idx: 0 }); renderGabungan(); } }
+function addMixRow() { if (mixRows.length < 5) { mixRows.push({ qty: 10, idx: 0 }); renderCampuran(); } }
+
+function renderGabungan() {
+  const list = validItems();
+  const q = (document.getElementById('gabSearch').value || '').toLowerCase();
+  const filtered = list.filter(r => !q || `${r.article} ${r.code} ${r.size}`.toLowerCase().includes(q));
+  let s40 = 0, s20 = 0, kg = 0, keFlag = false;
+  document.getElementById('gabRows').innerHTML = gabRows.map((row, i) => {
+    const it = filtered[row.idx] || list[row.idx] || list[0];
+    if (it && row.qty > 0) {
+      if (it.c40 > 0) s40 += row.qty / it.c40;
+      if (it.c20 > 0) s20 += row.qty / it.c20;
+      if (it.gw) kg += row.qty * it.gw;
+      if (`${it.article} ${it.code}`.toUpperCase().includes('KE2300')) keFlag = true;
+    }
+    const opts = (filtered.length ? filtered : list).map((item, idx) => `<option value="${idx}" ${item === it ? 'selected' : ''}>${esc(item.code || item.article)} (${esc(item.size || '-')})</option>`).join('');
+    return `<div class="dt-row-mix"><select class="dt-select" onchange="gabRows[${i}].idx=+this.value;renderGabungan()">${opts}</select><input type="number" class="dt-input" value="${row.qty}" min="1" oninput="gabRows[${i}].qty=+this.value||0;renderGabungan()"><button type="button" class="dt-btn-del" onclick="gabRows.splice(${i},1);renderGabungan()">&times;</button></div>`;
+  }).join('');
+  document.getElementById('gab40').innerHTML = `${s40.toFixed(2)} <span>kontena</span>`;
+  document.getElementById('gab20').innerHTML = `${s20.toFixed(2)} <span>kontena</span>`;
+  document.getElementById('gab40Meta').textContent = `Ruang: ${Math.round(s40*100)}% • Berat: ${kg ? kg.toLocaleString() + ' kg' : '-'}`;
+  document.getElementById('gab20Meta').textContent = `Ruang: ${Math.round(s20*100)}% • Berat: ${kg ? kg.toLocaleString() + ' kg' : '-'}`;
+  document.getElementById('gabSopBox').innerHTML = keFlag ? `<div class="dt-alert-sop"><strong>SOP KE2300:</strong> Wajib guna Forklift Pipe Attachment (3.8m) &amp; rekod keselamatan.</div>` : '';
+  document.getElementById('gabWeightBox').innerHTML = kg > 25000 ? `<div class="dt-alert-warn"><strong>AMARAN BERAT:</strong> ${kg.toLocaleString()} kg melebihi 25,000 kg.</div>` : '';
+}
+
+function copyGabWA() { copyWA(`*Keperluan Kontena (Desktop V1.0)*\n40'HC: *${gab40.textContent.trim()}* (${gab40Meta.textContent})\n20': *${gab20.textContent.trim()}*`); }
+
+function renderCampuran() {
+  const list = validItems();
+  const target = document.getElementById('mixTarget').value;
+  const q = (document.getElementById('mixSearch').value || '').toLowerCase();
+  const filtered = list.filter(r => !q || `${r.article} ${r.code} ${r.size}`.toLowerCase().includes(q));
+  const limitKg = { '40': 25000, '20': 25000, t5: 5000, t10: 10000, tr20: 15000, tr40: 24000 }[target] || 25000;
+  let ratio = 0, units = 0, kg = 0;
+
+  document.getElementById('mixRows').innerHTML = mixRows.map((row, i) => {
+    const it = filtered[row.idx] || list[row.idx] || list[0];
+    if (it && row.qty > 0) {
+      const cap = target === '20' ? it.c20 : it.c40;
+      if (cap > 0) ratio += row.qty / cap;
+      units += row.qty;
+      if (it.gw) kg += row.qty * it.gw;
+    }
+    const opts = (filtered.length ? filtered : list).map((item, idx) => `<option value="${idx}" ${item === it ? 'selected' : ''}>${esc(item.code || item.article)} (${esc(item.size || '-')})</option>`).join('');
+    return `<div class="dt-row-mix"><select class="dt-select" onchange="mixRows[${i}].idx=+this.value;renderCampuran()">${opts}</select><input type="number" class="dt-input" value="${row.qty}" min="1" oninput="mixRows[${i}].qty=+this.value||0;renderCampuran()"><button type="button" class="dt-btn-del" onclick="mixRows.splice(${i},1);renderCampuran()">&times;</button></div>`;
+  }).join('');
+
+  const pct = Math.round(ratio * 100);
+  document.getElementById('mixPct').textContent = `${pct}%`;
+  document.getElementById('mixSpace').textContent = `Baki Ruang: ${Math.max(0, 100 - pct)}%`;
+  document.getElementById('mixUnits').innerHTML = `${units} <span>pcs</span>`;
+  document.getElementById('mixKg').textContent = `Berat: ${kg.toLocaleString()} / ${limitKg.toLocaleString()} kg`;
+  document.getElementById('mixWeightBox').innerHTML = kg > limitKg ? `<div class="dt-alert-warn"><strong>MELEBIHI HAD BERAT:</strong> ${kg.toLocaleString()} kg vs ${limitKg.toLocaleString()} kg.</div>` : '';
+}
+
+function copyMixWA() { copyWA(`*Muatan Campuran (Desktop V1.0)*\nRuang: *${mixPct.textContent.trim()}*\nUnit: *${mixUnits.textContent.trim()}* (${mixKg.textContent})`); }
+
+function populateSelects() {
+  const arts = [...new Set(allCatalog().map(r => r.article).filter(Boolean))].sort();
+  document.getElementById('catArt').innerHTML = `<option value="">Semua Article (${arts.length})</option>` + arts.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
+  const aoArts = [...new Set(aoData.map(r => r.article).filter(Boolean))].sort();
+  document.getElementById('loriArt').innerHTML = `<option value="">Semua Article (${aoArts.length})</option>` + aoArts.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
+}
+
+function renderLori() {
+  const q = (document.getElementById('loriSearch').value || '').toLowerCase();
+  const art = document.getElementById('loriArt').value;
+  const qty = parseFloat(document.getElementById('loriQty').value) || null;
+  const list = aoData.filter(r => (!art || r.article === art) && (!q || `${r.article} ${r.code} ${r.size} ${r.note || ''}`.toLowerCase().includes(q)));
+
+  const recBox = document.getElementById('loriRecBox');
+  if (art && list.length) {
+    const keys = [['t1','Lori 1T'],['t3','Lori 3T'],['t5','Lori 5T'],['t10','Lori 10T'],['tr20',"Lori 30'"],['tr40',"Treler 40'"]];
+    const caps = [];
+    keys.forEach(([k, lbl]) => {
+      const mx = Math.max(0, ...list.map(x => x.trucks?.[k] || 0));
+      if (mx > 0) caps.push({ k, lbl, mx });
+    });
+    recBox.style.display = 'block';
+    if (!caps.length) {
+      document.getElementById('loriRecTitle').textContent = 'Tiada rekod kuantiti lori';
+      document.getElementById('loriRecDesc').textContent = 'Semak jadual di sebelah kanan atau kemas kini Article Out.';
+    } else if (!qty) {
+      document.getElementById('loriRecTitle').textContent = `Rekod: ${caps.map(c => `${c.lbl} (maks ${c.mx})`).join(' • ')}`;
+      document.getElementById('loriRecDesc').textContent = 'Masukkan kuantiti untuk semak padanan trip.';
+    } else {
+      const fit = caps.find(c => c.mx >= qty);
+      if (fit) {
+        document.getElementById('loriRecTitle').textContent = `Guna ${fit.lbl} (1 Trip)`;
+        document.getElementById('loriRecDesc').textContent = `${qty} unit muat dalam kapasiti rekod ${fit.lbl} (maks ${fit.mx} unit).`;
+      } else {
+        const big = caps[caps.length - 1];
+        document.getElementById('loriRecTitle').textContent = `Guna ${big.lbl} (${Math.ceil(qty / big.mx)} Trip)`;
+        document.getElementById('loriRecDesc').textContent = `Melebihi kapasiti 1 trip (${big.mx} unit).`;
+      }
+    }
+  } else {
+    recBox.style.display = 'none';
+  }
+
+  document.getElementById('loriBody').innerHTML = list.slice(0, 120).map(r => {
+    const tStr = [['t1','1T'],['t3','3T'],['t5','5T'],['t10','10T'],['tr20',"30'"],["tr40","40'"]]
+      .filter(([k]) => r.trucks?.[k] > 0).map(([k, l]) => `${l}: <strong>${r.trucks[k]}</strong>`).join(' | ') || '-';
+    return `<tr><td>${esc(r.loadingTime || '-')}</td><td><strong>${esc(r.article)}</strong></td><td>${esc(r.code)}</td><td>${esc(r.size || '-')}</td><td>${r.gw || '-'}</td><td>${tStr}</td></tr>`;
+  }).join('') || `<tr><td colspan="6" style="text-align:center;color:#64748b;">Tiada rekod Article Out.</td></tr>`;
+}
+
+function setKombFilter(f, btn) {
+  kombFilter = f;
+  document.querySelectorAll('#kombChips .dt-chip').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderKombinasi();
+}
+
+function renderKombinasi() {
+  const q = (document.getElementById('kombSearch').value || '').toLowerCase();
+  const list = lkData.filter(r => {
+    if (kombFilter === 'ACTUAL' && r.isMasterRule) return false;
+    if (kombFilter === 'RULES' && !r.isMasterRule) return false;
+    return !q || `${r.kod} ${r.saiz} ${r.kenderaan} ${r.kombinasi} ${r.catatan || ''}`.toLowerCase().includes(q);
+  });
+  document.getElementById('kombBody').innerHTML = list.map(r =>
+    `<tr><td>${esc(r.tarikh)}</td><td><strong>${esc(r.kod)}</strong></td><td>${esc(r.saiz || '-')}</td><td>${esc(r.kenderaan || '-')}</td><td>${esc(r.kombinasi || '-')}</td><td>${r.jumlahRoll ?? '-'}</td><td>${esc(r.catatan || '-')}</td></tr>`
+  ).join('');
+}
+
+function renderCatalog() {
+  const q = (document.getElementById('catSearch').value || '').toLowerCase();
+  const sh = document.getElementById('catSheet').value;
+  const art = document.getElementById('catArt').value;
+  const list = allCatalog().filter(r =>
+    (sh === 'ALL' || r.sheet === sh) &&
+    (!art || r.article === art) &&
+    (!q || `${r.sheet} ${r.article} ${r.code} ${r.size || ''}`.toLowerCase().includes(q))
+  );
+  document.getElementById('catBody').innerHTML = list.slice(0, 150).map(r =>
+    `<tr><td>${esc(r.sheet)}</td><td><strong>${esc(r.article)}</strong></td><td>${esc(r.code)}</td><td>${esc(r.size || '-')}</td><td>${r.gw || '-'}</td><td>${r.c20 ?? '-'}</td><td><strong>${r.c40 ?? '-'}</strong></td><td>${esc(r.update || '-')}</td></tr>`
+  ).join('') || `<tr><td colspan="8" style="text-align:center;color:#64748b;">Tiada rekod sepadan.</td></tr>`;
+}
+
+function openAddModal() { document.getElementById('addModal').classList.add('open'); }
+function openApiModal() { document.getElementById('apiUrlInput').value = getApi(); document.getElementById('apiModal').classList.add('open'); }
+function openBackupModal() { document.getElementById('backupModal').classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function saveApiUrl() {
+  localStorage.setItem(K_API, document.getElementById('apiUrlInput').value.trim());
+  closeModal('apiModal');
+  syncSheet(true);
+}
+
+async function saveNewRecord() {
+  const targetTab = document.getElementById('mTab').value;
+  const article = str(document.getElementById('mArt').value).toUpperCase();
+  const code = str(document.getElementById('mCode').value);
+  if (!article || !code) { toast('Isi Article dan Item Code!'); return; }
+  const rec = {
+    id: 'dt_' + Date.now(), targetTab, sheet: 'MANUAL', article, code,
+    size: str(document.getElementById('mSize').value), gw: num(document.getElementById('mGw').value),
+    c20: num(document.getElementById('mC20').value), c40: num(document.getElementById('mC40').value),
+    packing: str(document.getElementById('mNote').value), update: new Date().toLocaleDateString('en-GB')
+  };
+  manData.unshift(rec);
+  localStorage.setItem(K_MAN, JSON.stringify(manData));
+  updatePill();
+  populateSelects();
+  renderCatalog();
+  closeModal('addModal');
+
+  const api = getApi();
+  if (api) {
+    try {
+      await fetch(api, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ records: [rec] }) });
+      toast('Disimpan & dihantar ke Google Sheet!');
+      return;
+    } catch (e) {}
+  }
+  toast('Disimpan secara tempatan.');
+}
+
+function exportJson() { copyWA(JSON.stringify(manData, null, 2)); }
+
+function importJson() {
+  try {
+    const arr = JSON.parse(document.getElementById('jsonArea').value);
+    if (!Array.isArray(arr)) throw new Error();
+    manData = arr.concat(manData);
+    localStorage.setItem(K_MAN, JSON.stringify(manData));
+    updatePill();
+    renderCatalog();
+    closeModal('backupModal');
+    toast('JSON berjaya diimport!');
+  } catch (e) { toast('Format JSON tidak sah.'); }
+}
+
+function onExcelFile(ev) {
+  const f = ev.target.files[0];
+  if (!f || typeof XLSX === 'undefined') return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+    catData = [];
+    wb.SheetNames.forEach(s => parseRowsBySheet(s, XLSX.utils.sheet_to_json(wb.Sheets[s], { header: 1, defval: '' })));
+    localStorage.setItem(K_CAT, JSON.stringify(catData));
+    localStorage.setItem(K_AO, JSON.stringify(aoData));
+    localStorage.setItem(K_LK, JSON.stringify(lkData));
+    updatePill();
+    populateSelects();
+    renderCatalog();
+    closeModal('backupModal');
+    toast('Fail Excel berjaya dimuat naik!');
+  };
+  reader.readAsArrayBuffer(f);
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  loadCache();
+  syncSheet(false);
+});
+</script>
+</body>
+</html>
