@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Logistics Toolbox Desktop V1.12 — Logistics Senawang</title>
+  <title>Logistics Toolbox Desktop V1.13 — Logistics Senawang</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
@@ -668,7 +668,7 @@
 <header class="dt-topbar">
   <div class="dt-brand">
     <h1>📦 Logistics Toolbox Desktop</h1>
-    <span class="dt-badge">V1.12</span>
+    <span class="dt-badge">V1.13</span>
     <span class="dt-pill" id="dtCountPill">0 REKOD</span>
   </div>
   <div class="dt-sync-area">
@@ -1072,6 +1072,12 @@ const getApi = () => (localStorage.getItem(K_API) ?? DEFAULT_API).trim();
 function getItemKey(item) {
   if (!item) return '';
   return `${item.sheet || ''}||${item.article || ''}||${item.code || ''}||${item.size || ''}`;
+}
+
+function formatItemLabel(item) {
+  const codeOrArt = str(item.code || item.article || '-');
+  const sz = str(item.size);
+  return sz ? `${codeOrArt} [${sz}]` : codeOrArt;
 }
 
 function findItemByKey(list, key, fallbackIdx = 0) {
@@ -1597,10 +1603,19 @@ function calcEstimator() {
 }
 
 function copyEstimatorWA() {
-  copyWA(`*Anggaran Kontena (Desktop V1.12)*\nSaiz: ${inL.value}m x ${inW.value}m x ${inH.value}m\n40'HC: *${res40.textContent.trim()}* | 20': *${res20.textContent.trim()}*`);
+  copyWA(`*Anggaran Kontena (Desktop V1.13)*\nSaiz: ${inL.value}m x ${inW.value}m x ${inH.value}m\n40'HC: *${res40.textContent.trim()}* | 20': *${res20.textContent.trim()}*`);
 }
 
-function validItems() { return allCatalog().filter(r => (r.c40 > 0) || (r.c20 > 0)); }
+function validItems() {
+  const seen = new Set();
+  return allCatalog().filter(r => {
+    if (!((r.c40 > 0) || (r.c20 > 0))) return false;
+    const k = getItemKey(r);
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
 
 function addGabRow() {
   if (gabRows.length < 5) {
@@ -1629,7 +1644,8 @@ function buildGabRowBreakdownHtml(it, qty) {
   const p40Txt = r40 !== null ? `${qty} / ${it.c40} = <strong>${r40.toFixed(2)}</strong> kontena (40')` : "40': -";
   const p20Txt = r20 !== null ? `${qty} / ${it.c20} = <strong>${r20.toFixed(2)}</strong> kontena (20')` : "20': -";
   const kgTxt = rowKg !== null ? ` • Angg. Berat: <strong>${rowKg.toLocaleString()} kg</strong>` : ' • Angg. Berat: -';
-  return `${p40Txt} | ${p20Txt}${kgTxt}`;
+  const szTxt = it.size ? ` • Saiz: <strong>${esc(it.size)}</strong>` : '';
+  return `${p40Txt} | ${p20Txt}${kgTxt}${szTxt}`;
 }
 
 function recalcGabunganOnly() {
@@ -1675,7 +1691,7 @@ function renderGabungan() {
 
     const opts = rowOptions.map(item => {
       const k = getItemKey(item);
-      return `<option value="${esc(k)}" ${k === selectedKey ? 'selected' : ''}>${esc(item.code || item.article)} (${esc(item.size || '-')})</option>`;
+      return `<option value="${esc(k)}" ${k === selectedKey ? 'selected' : ''}>${esc(formatItemLabel(item))}</option>`;
     }).join('');
 
     return `<div class="dt-row-block">
@@ -1697,10 +1713,11 @@ function copyGabWA() {
     const it = findItemByKey(list, row.key, i);
     if (!it || row.qty <= 0) return null;
     const r40 = it.c40 > 0 ? `${(row.qty / it.c40).toFixed(2)} (40')` : '-';
+    const sz = it.size ? ` [${it.size}]` : '';
     const w = it.gw ? `, ${Math.round(row.qty * it.gw).toLocaleString()} kg` : '';
-    return `• ${it.code || it.article}: ${row.qty} unit (${row.qty}/${it.c40 || '-'} = ${r40}${w})`;
+    return `• ${it.code || it.article}${sz}: ${row.qty} unit (${row.qty}/${it.c40 || '-'} = ${r40}${w})`;
   }).filter(Boolean).join('\n');
-  copyWA(`*Keperluan Kontena (Desktop V1.12)*\n${lines}\n40'HC: *${gab40.textContent.trim()}* (${gab40Meta.textContent})\n20': *${gab20.textContent.trim()}*`);
+  copyWA(`*Keperluan Kontena (Desktop V1.13)*\n${lines}\n40'HC: *${gab40.textContent.trim()}* (${gab40Meta.textContent})\n20': *${gab20.textContent.trim()}*`);
 }
 
 function buildMixRowBreakdownHtml(it, qty, target) {
@@ -1709,7 +1726,8 @@ function buildMixRowBreakdownHtml(it, qty, target) {
   const capLbl = target === '20' ? "20'" : "40'";
   const ratioTxt = cap > 0 ? `${qty} / ${cap} = <strong>${Math.round((qty / cap) * 100)}%</strong> (${capLbl})` : `Kapasiti ${capLbl}: -`;
   const rowKg = it.gw ? ` • Angg. Berat: <strong>${Math.round(qty * it.gw).toLocaleString()} kg</strong>` : ' • Angg. Berat: -';
-  return `${ratioTxt}${rowKg}`;
+  const szTxt = it.size ? ` • Saiz: <strong>${esc(it.size)}</strong>` : '';
+  return `${ratioTxt}${rowKg}${szTxt}`;
 }
 
 function recalcCampuranOnly() {
@@ -1775,7 +1793,7 @@ function renderCampuran() {
 
     const opts = rowOptions.map(item => {
       const k = getItemKey(item);
-      return `<option value="${esc(k)}" ${k === selectedKey ? 'selected' : ''}>${esc(item.code || item.article)} (${esc(item.size || '-')})</option>`;
+      return `<option value="${esc(k)}" ${k === selectedKey ? 'selected' : ''}>${esc(formatItemLabel(item))}</option>`;
     }).join('');
 
     return `<div class="dt-row-block">
@@ -1799,10 +1817,11 @@ function copyMixWA() {
     if (!it || row.qty <= 0) return null;
     const cap = target === '20' ? it.c20 : it.c40;
     const p = cap > 0 ? `${Math.round((row.qty / cap) * 100)}%` : '-';
+    const sz = it.size ? ` [${it.size}]` : '';
     const w = it.gw ? `, ${Math.round(row.qty * it.gw).toLocaleString()} kg` : '';
-    return `• ${it.code || it.article}: ${row.qty} unit (${row.qty}/${cap || '-'} = ${p}${w})`;
+    return `• ${it.code || it.article}${sz}: ${row.qty} unit (${row.qty}/${cap || '-'} = ${p}${w})`;
   }).filter(Boolean).join('\n');
-  copyWA(`*Muatan Campuran (Desktop V1.12)*\n${lines}\nRuang: *${mixPct.textContent.trim()}*\nUnit: *${mixUnits.textContent.trim()}* (${mixKg.textContent.trim()})`);
+  copyWA(`*Muatan Campuran (Desktop V1.13)*\n${lines}\nRuang: *${mixPct.textContent.trim()}*\nUnit: *${mixUnits.textContent.trim()}* (${mixKg.textContent.trim()})`);
 }
 
 function populateSelects() {
