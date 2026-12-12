@@ -1253,10 +1253,24 @@ function renderCampuran() {
 function copyMixWA() { copyWA(`*Muatan Campuran (Desktop V1.1)*\nRuang: *${mixPct.textContent.trim()}*\nUnit: *${mixUnits.textContent.trim()}* (${mixKg.textContent})`); }
 
 function populateSelects() {
-  const arts = [...new Set(allCatalog().map(r => r.article).filter(Boolean))].sort();
-  document.getElementById('catArt').innerHTML = `<option value="">Semua Article (${arts.length})</option>` + arts.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
-  const aoArts = [...new Set(aoData.map(r => r.article).filter(Boolean))].sort();
-  document.getElementById('loriArt').innerHTML = `<option value="">Semua Article (${aoArts.length})</option>` + aoArts.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
+  const catalog = allCatalog();
+  const arts = [...new Set(catalog.map(r => str(r.article)).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const catArtEl = document.getElementById('catArt');
+  if (catArtEl) {
+    const prevArt = catArtEl.value;
+    catArtEl.innerHTML = `<option value="">Semua Article (${arts.length})</option>` +
+      arts.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
+    if (arts.includes(prevArt)) catArtEl.value = prevArt;
+  }
+
+  const aoArts = [...new Set(aoData.map(r => str(r.article)).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const loriArtEl = document.getElementById('loriArt');
+  if (loriArtEl) {
+    const prevLori = loriArtEl.value;
+    loriArtEl.innerHTML = `<option value="">Semua Article (${aoArts.length})</option>` +
+      aoArts.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
+    if (aoArts.includes(prevLori)) loriArtEl.value = prevLori;
+  }
 }
 
 function renderLori() {
@@ -1322,28 +1336,37 @@ function renderKombinasi() {
 }
 
 function renderCatalog() {
-  const q = (document.getElementById('catSearch').value || '').toLowerCase();
+  const q = (document.getElementById('catSearch').value || '').toLowerCase().trim();
   const sh = document.getElementById('catSheet').value;
   const art = document.getElementById('catArt').value;
-  const list = allCatalog().filter(r =>
-    (sh === 'ALL' || r.sheet === sh) &&
-    (!art || r.article === art) &&
-    (!q || `${r.sheet} ${r.article} ${r.code} ${r.size || ''}`.toLowerCase().includes(q))
-  );
-  document.getElementById('catBody').innerHTML = list.slice(0, 80).map(r =>
-    `<tr><td>${esc(r.sheet)}</td><td><strong>${esc(r.article)}</strong></td><td>${esc(r.code)}</td><td>${esc(r.size || '-')}</td><td>${r.gw || '-'}</td><td>${r.c20 ?? '-'}</td><td><strong>${r.c40 ?? '-'}</strong></td><td>${esc(r.update || '-')}</td></tr>`
-  ).join('') || `<tr><td colspan="8" style="text-align:center;color:#64748b;">Tiada rekod sepadan.</td></tr>`;
-}
 
-function openAddModal() { document.getElementById('addModal').classList.add('open'); }
-function openApiModal() { document.getElementById('apiUrlInput').value = getApi(); document.getElementById('apiModal').classList.add('open'); }
-function openBackupModal() { document.getElementById('backupModal').classList.add('open'); }
-function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+  const list = allCatalog().filter(r => {
+    if (sh !== 'ALL' && r.sheet !== sh) return false;
+    if (art && r.article !== art) return false;
+    if (!q) return true;
+    return `${r.sheet || ''} ${r.article || ''} ${r.code || ''} ${r.size || ''} ${r.update || ''}`
+      .toLowerCase()
+      .includes(q);
+  });
 
-function saveApiUrl() {
-  localStorage.setItem(K_API, document.getElementById('apiUrlInput').value.trim());
-  closeModal('apiModal');
-  syncSheet(true);
+  const shown = list.slice(0, 80);
+  document.getElementById('catBody').innerHTML = shown.length
+    ? shown.map(r => {
+        const gwDisp = (r.gw !== null && r.gw !== undefined && r.gw !== '') ? esc(r.gw) : '-';
+        const c20Disp = (r.c20 !== null && r.c20 !== undefined && r.c20 !== '') ? esc(r.c20) : '-';
+        const c40Disp = (r.c40 !== null && r.c40 !== undefined && r.c40 !== '') ? esc(r.c40) : '-';
+        return `<tr>
+          <td>${esc(r.sheet || '-')}</td>
+          <td><strong>${esc(r.article || '-')}</strong></td>
+          <td>${esc(r.code || '-')}</td>
+          <td>${esc(r.size || '-')}</td>
+          <td>${gwDisp}</td>
+          <td>${c20Disp}</td>
+          <td><strong>${c40Disp}</strong></td>
+          <td>${esc(r.update || '-')}</td>
+        </tr>`;
+      }).join('')
+    : `<tr><td colspan="8" style="text-align:center;color:#64748b;">Tiada rekod sepadan.</td></tr>`;
 }
 
 async function saveNewRecord() {
