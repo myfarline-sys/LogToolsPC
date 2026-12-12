@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Logistics Toolbox Desktop V1.10 — Logistics Senawang</title>
+  <title>Logistics Toolbox Desktop V1.11 — Logistics Senawang</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
@@ -272,6 +272,66 @@
       border-radius: 9px;
       background: #f8fafc;
       color: var(--text);
+    }
+
+    .dt-search-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .dt-search-bar .dt-input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .dt-btn-reset {
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      color: #334155;
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .dt-btn-reset:hover {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+
+    .dt-quick-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .dt-quick-lbl {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .dt-quick-btn {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1d4ed8;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .dt-quick-btn:hover {
+      background: #dbeafe;
+      border-color: #93c5fd;
     }
 
     .dt-presets {
@@ -543,7 +603,7 @@
 <header class="dt-topbar">
   <div class="dt-brand">
     <h1>📦 Logistics Toolbox Desktop</h1>
-    <span class="dt-badge">V1.10</span>
+    <span class="dt-badge">V1.11</span>
     <span class="dt-pill" id="dtCountPill">0 REKOD</span>
   </div>
   <div class="dt-sync-area">
@@ -592,11 +652,12 @@
               <div><label>GW / Unit (kg) [Pilihan]</label><input type="number" step="0.1" id="inGW" class="dt-input-yellow" oninput="calcEstimator()"></div>
             </div>
             <div class="dt-presets">
-              <button type="button" class="dt-preset" onclick="setDim(1.7,0.8,0.65)">1.7×0.8×0.65</button>
-              <button type="button" class="dt-preset" onclick="setDim(1.8,0.85,0.75)">1.8×0.85×0.75</button>
-              <button type="button" class="dt-preset" onclick="setDim(2.5,1.0,1.0)">2.5×1.0×1.0</button>
-              <button type="button" class="dt-preset" onclick="setDim(4.0,0.6,0.6)">Roll 4.0m×Ø0.60m</button>
+              <button type="button" class="dt-preset" onclick="setDim(4.0,0.6,0.6)">Roll 4.0m (KE)</button>
+              <button type="button" class="dt-preset" onclick="setDim(4.5,0.6,0.6)">Roll 4.5m (ENM)</button>
+              <button type="button" class="dt-preset" onclick="setDim(5.0,0.6,0.6)">Roll 5.0m (PET)</button>
               <button type="button" class="dt-preset" onclick="setDim(1.1,1.1,2.2)">Pallet PVD 1.1×1.1×2.2m</button>
+              <button type="button" class="dt-preset" onclick="setDim(1.7,0.8,0.65)">1.7×0.8×0.65</button>
+              <button type="button" class="dt-preset" onclick="setDim(2.5,1.0,1.0)">2.5×1.0×1.0</button>
             </div>
           </div>
 
@@ -653,7 +714,17 @@
       <div class="dt-split">
         <div class="dt-card">
           <div class="dt-card-head"><h2 class="dt-card-title">1. Pesanan Item (Hingga 5 Baris)</h2></div>
-          <input type="text" id="gabSearch" class="dt-input" style="margin-bottom:10px;" placeholder="Cari kod item, artikel, saiz..." oninput="renderGabungan()">
+          <div class="dt-search-bar">
+            <input type="text" id="gabSearch" class="dt-input" placeholder="Cari kod item, artikel, saiz..." oninput="renderGabungan()">
+            <button type="button" class="dt-btn-reset" onclick="resetSearch('gabSearch','gab',renderGabungan)">Reset</button>
+          </div>
+          <div class="dt-quick-row">
+            <span class="dt-quick-lbl">Pantas:</span>
+            <button type="button" class="dt-quick-btn" onclick="applyQuickPreset('gabSearch','gab','4.0',renderGabungan)">4.0m (KE)</button>
+            <button type="button" class="dt-quick-btn" onclick="applyQuickPreset('gabSearch','gab','4.5',renderGabungan)">4.5m (ENM)</button>
+            <button type="button" class="dt-quick-btn" onclick="applyQuickPreset('gabSearch','gab','5.0',renderGabungan)">5.0m (PET)</button>
+            <button type="button" class="dt-quick-btn" onclick="applyQuickPreset('gabSearch','gab','PVD',renderGabungan)">PVD</button>
+          </div>
           <div id="gabRows"></div>
           <button type="button" class="dt-btn-add" onclick="addGabRow()">+ Tambah Baris</button>
           <div id="gabSopBox"></div>
@@ -696,7 +767,17 @@
               <option value="tr40">Treler 40' (Had 24,000 kg)</option>
             </select>
           </div>
-          <input type="text" id="mixSearch" class="dt-input" style="margin-bottom:10px;" placeholder="Cari item campuran..." oninput="renderCampuran()">
+          <div class="dt-search-bar">
+            <input type="text" id="mixSearch" class="dt-input" placeholder="Cari item campuran..." oninput="renderCampuran()">
+            <button type="button" class="dt-btn-reset" onclick="resetSearch('mixSearch','mix',renderCampuran)">Reset</button>
+          </div>
+          <div class="dt-quick-row">
+            <span class="dt-quick-lbl">Pantas:</span>
+            <button type="button" class="dt-quick-btn" onclick="applyQuickPreset('mixSearch','mix','4.0',renderCampuran)">4.0m (KE)</button>
+            <button type="button" class="dt-quick-btn" onclick="applyQuickPreset('mixSearch','mix','4.5',renderCampuran)">4.5m (ENM)</button>
+            <button type="button" class="dt-quick-btn" onclick="applyQuickPreset('mixSearch','mix','5.0',renderCampuran)">5.0m (PET)</button>
+            <button type="button" class="dt-quick-btn" onclick="applyQuickPreset('mixSearch','mix','PVD',renderCampuran)">PVD</button>
+          </div>
           <div id="mixRows"></div>
           <button type="button" class="dt-btn-add" onclick="addMixRow()">+ Tambah Item</button>
           <div id="mixSopBox"></div>
@@ -728,7 +809,17 @@
       <div class="dt-split">
         <div class="dt-card">
           <div class="dt-card-head"><h2 class="dt-card-title">1. Tapis & Kuantiti Lori</h2></div>
-          <input type="text" id="loriSearch" class="dt-input" style="margin-bottom:10px;" placeholder="Cari Article, Code, Saiz..." oninput="renderLori()">
+          <div class="dt-search-bar">
+            <input type="text" id="loriSearch" class="dt-input" placeholder="Cari Article, Code, Saiz..." oninput="renderLori()">
+            <button type="button" class="dt-btn-reset" onclick="resetLoriFilters()">Reset</button>
+          </div>
+          <div class="dt-quick-row">
+            <span class="dt-quick-lbl">Pantas:</span>
+            <button type="button" class="dt-quick-btn" onclick="setQuickQuery('loriSearch','4.0',renderLori)">4.0m (KE)</button>
+            <button type="button" class="dt-quick-btn" onclick="setQuickQuery('loriSearch','4.5',renderLori)">4.5m (ENM)</button>
+            <button type="button" class="dt-quick-btn" onclick="setQuickQuery('loriSearch','5.0',renderLori)">5.0m (PET)</button>
+            <button type="button" class="dt-quick-btn" onclick="setQuickQuery('loriSearch','PVD',renderLori)">PVD</button>
+          </div>
           <div class="dt-grid-2">
             <div><label>Article</label><select id="loriArt" class="dt-select" onchange="renderLori()"></select></div>
             <div><label>Kuantiti (Unit)</label><input type="number" id="loriQty" class="dt-input-yellow" min="1" oninput="renderLori()"></div>
@@ -760,7 +851,17 @@
           <button type="button" class="dt-chip" data-kf="ACTUAL" onclick="setKombFilter('ACTUAL',this)">Rekod Trip</button>
           <button type="button" class="dt-chip" data-kf="RULES" onclick="setKombFilter('RULES',this)">Rujukan Standard</button>
         </div>
-        <input type="text" id="kombSearch" class="dt-input" style="margin-bottom:10px;" placeholder="Cari kod, kenderaan, saiz, catatan..." oninput="renderKombinasi()">
+        <div class="dt-search-bar">
+          <input type="text" id="kombSearch" class="dt-input" placeholder="Cari kod, kenderaan, saiz, catatan..." oninput="renderKombinasi()">
+          <button type="button" class="dt-btn-reset" onclick="setQuickQuery('kombSearch','',renderKombinasi)">Reset</button>
+        </div>
+        <div class="dt-quick-row">
+          <span class="dt-quick-lbl">Pantas:</span>
+          <button type="button" class="dt-quick-btn" onclick="setQuickQuery('kombSearch','4.0',renderKombinasi)">4.0m (KE)</button>
+          <button type="button" class="dt-quick-btn" onclick="setQuickQuery('kombSearch','4.5',renderKombinasi)">4.5m (ENM)</button>
+          <button type="button" class="dt-quick-btn" onclick="setQuickQuery('kombSearch','5.0',renderKombinasi)">5.0m (PET)</button>
+          <button type="button" class="dt-quick-btn" onclick="setQuickQuery('kombSearch','PVD',renderKombinasi)">PVD</button>
+        </div>
         <div class="dt-table-wrap">
           <table>
             <thead><tr><th>Tarikh</th><th>Kod Produk</th><th>Saiz</th><th>Kenderaan</th><th>Kombinasi</th><th>Roll</th><th>Catatan</th></tr></thead>
@@ -775,7 +876,10 @@
       <div class="dt-card">
         <div class="dt-card-head"><h2 class="dt-card-title">Katalog Penuh (Loading Capacity V3.0)</h2></div>
         <div class="dt-grid-3">
-          <input type="text" id="catSearch" class="dt-input" placeholder="Cari kod, artikel, saiz..." oninput="renderCatalog()">
+          <div class="dt-search-bar" style="margin-bottom:0;">
+            <input type="text" id="catSearch" class="dt-input" placeholder="Cari kod, artikel, saiz..." oninput="renderCatalog()">
+            <button type="button" class="dt-btn-reset" onclick="resetCatalogFilters()">Reset</button>
+          </div>
           <select id="catSheet" class="dt-select" onchange="renderCatalog()">
             <option value="ALL">Semua Helaian</option>
             <option value="MANUAL">Rekod Manual</option>
@@ -791,6 +895,13 @@
             <option value="Enquiry">Enquiry</option>
           </select>
           <select id="catArt" class="dt-select" onchange="renderCatalog()"><option value="">Semua Article</option></select>
+        </div>
+        <div class="dt-quick-row">
+          <span class="dt-quick-lbl">Pantas:</span>
+          <button type="button" class="dt-quick-btn" onclick="setQuickQuery('catSearch','4.0',renderCatalog)">4.0m (KE)</button>
+          <button type="button" class="dt-quick-btn" onclick="setQuickQuery('catSearch','4.5',renderCatalog)">4.5m (ENM)</button>
+          <button type="button" class="dt-quick-btn" onclick="setQuickQuery('catSearch','5.0',renderCatalog)">5.0m (PET)</button>
+          <button type="button" class="dt-quick-btn" onclick="setQuickQuery('catSearch','PVD',renderCatalog)">PVD</button>
         </div>
         <div class="dt-table-wrap">
           <table>
@@ -904,6 +1015,64 @@ function findItemByKey(list, key, fallbackIdx = 0) {
     if (found) return found;
   }
   return list[fallbackIdx] || list[0];
+}
+
+function setQuickQuery(inputId, val, renderFn) {
+  const el = document.getElementById(inputId);
+  if (el) el.value = val;
+  if (typeof renderFn === 'function') renderFn();
+}
+
+function resetSearch(inputId, mode, renderFn) {
+  const el = document.getElementById(inputId);
+  if (el) el.value = '';
+  const list = validItems();
+  if (mode === 'gab') {
+    gabRows.forEach((r, idx) => {
+      const it = list[idx] || list[0];
+      if (it) r.key = getItemKey(it);
+    });
+  } else if (mode === 'mix') {
+    mixRows.forEach((r, idx) => {
+      const it = list[idx] || list[0];
+      if (it) r.key = getItemKey(it);
+    });
+  }
+  if (typeof renderFn === 'function') renderFn();
+  toast('Carian dikosongkan.');
+}
+
+function applyQuickPreset(inputId, mode, queryText, renderFn) {
+  const el = document.getElementById(inputId);
+  if (el) el.value = queryText;
+  const q = queryText.toLowerCase();
+  const list = validItems();
+  const matched = list.filter(r => `${r.article} ${r.code} ${r.size}`.toLowerCase().includes(q));
+  if (matched.length) {
+    const firstKey = getItemKey(matched[0]);
+    if (mode === 'gab' && gabRows.length) {
+      gabRows[gabRows.length - 1].key = firstKey;
+    } else if (mode === 'mix' && mixRows.length) {
+      mixRows[mixRows.length - 1].key = firstKey;
+    }
+  }
+  if (typeof renderFn === 'function') renderFn();
+}
+
+function resetLoriFilters() {
+  document.getElementById('loriSearch').value = '';
+  document.getElementById('loriArt').value = '';
+  document.getElementById('loriQty').value = '';
+  renderLori();
+  toast('Penapis lori direset.');
+}
+
+function resetCatalogFilters() {
+  document.getElementById('catSearch').value = '';
+  document.getElementById('catSheet').value = 'ALL';
+  document.getElementById('catArt').value = '';
+  renderCatalog();
+  toast('Penapis katalog direset.');
 }
 
 function buildLoadLimitAlertHtml(currentKg, limitKg, labelName = 'Muatan') {
@@ -1356,7 +1525,7 @@ function calcEstimator() {
 }
 
 function copyEstimatorWA() {
-  copyWA(`*Anggaran Kontena (Desktop V1.10)*\nSaiz: ${inL.value}m x ${inW.value}m x ${inH.value}m\n40'HC: *${res40.textContent.trim()}* | 20': *${res20.textContent.trim()}*`);
+  copyWA(`*Anggaran Kontena (Desktop V1.11)*\nSaiz: ${inL.value}m x ${inW.value}m x ${inH.value}m\n40'HC: *${res40.textContent.trim()}* | 20': *${res20.textContent.trim()}*`);
 }
 
 function validItems() { return allCatalog().filter(r => (r.c40 > 0) || (r.c20 > 0)); }
@@ -1428,7 +1597,7 @@ function renderGabungan() {
   recalcGabunganOnly();
 }
 
-function copyGabWA() { copyWA(`*Keperluan Kontena (Desktop V1.10)*\n40'HC: *${gab40.textContent.trim()}* (${gab40Meta.textContent})\n20': *${gab20.textContent.trim()}*`); }
+function copyGabWA() { copyWA(`*Keperluan Kontena (Desktop V1.11)*\n40'HC: *${gab40.textContent.trim()}* (${gab40Meta.textContent})\n20': *${gab20.textContent.trim()}*`); }
 
 function recalcCampuranOnly() {
   const list = validItems();
@@ -1498,7 +1667,7 @@ function renderCampuran() {
   recalcCampuranOnly();
 }
 
-function copyMixWA() { copyWA(`*Muatan Campuran (Desktop V1.10)*\nRuang: *${mixPct.textContent.trim()}*\nUnit: *${mixUnits.textContent.trim()}* (${mixKg.textContent.trim()})`); }
+function copyMixWA() { copyWA(`*Muatan Campuran (Desktop V1.11)*\nRuang: *${mixPct.textContent.trim()}*\nUnit: *${mixUnits.textContent.trim()}* (${mixKg.textContent.trim()})`); }
 
 function populateSelects() {
   const catalog = allCatalog();
