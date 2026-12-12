@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Logistics Toolbox Desktop V1.8 — Logistics Senawang</title>
+  <title>Logistics Toolbox Desktop V1.9 — Logistics Senawang</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
@@ -494,7 +494,7 @@
 <header class="dt-topbar">
   <div class="dt-brand">
     <h1>&#x1F4E6; Logistics Toolbox Desktop</h1>
-    <span class="dt-badge">V1.8</span>
+    <span class="dt-badge">V1.9</span>
     <span class="dt-pill" id="dtCountPill">0 REKOD</span>
   </div>
   <div class="dt-sync-area">
@@ -919,6 +919,88 @@ function findHeaderIdx(rows, maxScan = 15) {
   return 0;
 }
 
+function parseFabCapacityVal(raw, tag) {
+  const s = str(raw);
+  if (!s) return null;
+  const tagged = s.match(new RegExp(tag + "\\s*[-:=]\\s*(\\d+(?:\\.\\d+)?)", "i"));
+  if (tagged) return parseFloat(tagged[1]);
+  return num(s);
+}
+
+function parseFabSheetRows(sheetName, rows) {
+  const hIdx = findHeaderIdx(rows, 15);
+  const headers = hIdx >= 0 && rows[hIdx] ? rows[hIdx].map(normH) : [];
+  const idxArt = headers.findIndex(h => h === 'article' || h.includes('grade'));
+  const idxCode = headers.findIndex(h => h === 'item code' || h === 'code');
+  const idxSize = headers.findIndex(h => h === 'size' || h.includes('saiz'));
+  const idxL = headers.findIndex(h => h === 'l' || h.startsWith('length'));
+  const idxW = headers.findIndex(h => h === 'w' || h.startsWith('width'));
+  const idxH = headers.findIndex(h => h === 'h' || h.startsWith('high') || h.startsWith('height'));
+  const idxGw = headers.findIndex(h => h.includes('gw') || h.includes('weight'));
+  const idx20 = headers.findIndex(h => (h === "20'" || h.startsWith("20'") || h.includes("20'")) && !h.includes('susunan'));
+  const idx40 = headers.findIndex(h => (h === "40'" || h.startsWith("40'") || h.includes("40'hc") || h.includes("40'")) && !h.includes('susunan'));
+  const idxUpd = headers.findIndex(h => h === 'update' || h === 'tarikh' || h === 'date');
+
+  const fabList = [];
+  const catList = [];
+
+  for (let i = hIdx + 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r || r.every(c => !str(c))) continue;
+    const art = idxArt !== -1 ? str(r[idxArt]) : str(r[0]);
+    const code = idxCode !== -1 ? str(r[idxCode]) : str(r[1]);
+    if (!art && !code) continue;
+    if (normH(art) === 'article' || normH(art) === 'grade / article') continue;
+
+    const sizeTxt = idxSize !== -1 ? str(r[idxSize]) : str(r[2]);
+    let L = idxL !== -1 ? num(r[idxL]) : num(r[4]);
+    let W = idxW !== -1 ? num(r[idxW]) : num(r[5]);
+    let H = idxH !== -1 ? num(r[idxH]) : num(r[6]);
+
+    if ((L === null || W === null || H === null) && sizeTxt) {
+      const dims = sizeTxt.match(/(\d+(?:\.\d+)?)\s*m?\s*[x×]\s*(\d+(?:\.\d+)?)\s*m?\s*[x×]\s*(\d+(?:\.\d+)?)/i);
+      if (dims) {
+        if (L === null) L = parseFloat(dims[1]);
+        if (W === null) W = parseFloat(dims[2]);
+        if (H === null) H = parseFloat(dims[3]);
+      }
+    }
+
+    const gw = idxGw !== -1 ? num(r[idxGw]) : null;
+    let c20 = idx20 !== -1 ? parseFabCapacityVal(r[idx20], "20'") : null;
+    let c40 = idx40 !== -1 ? parseFabCapacityVal(r[idx40], "40'") : null;
+
+    if (c20 === null || c40 === null) {
+      r.forEach(cell => {
+        const txt = str(cell);
+        if (c20 === null && /20'\s*[-:=]/i.test(txt)) c20 = parseFabCapacityVal(txt, "20'");
+        if (c40 === null && /40'\s*[-:=]/i.test(txt)) c40 = parseFabCapacityVal(txt, "40'");
+      });
+    }
+
+    if (L > 0 && W > 0 && H > 0) {
+      fabList.push({ article: art || code, code: code || art, size: sizeTxt, L, W, H, c20, c40, gw });
+    }
+
+    catList.push({
+      sheet: sheetName,
+      article: art || code,
+      code: code || art,
+      size: sizeTxt,
+      gw,
+      c20,
+      c40,
+      update: idxUpd !== -1 ? (str(r[idxUpd]) || '-') : '-'
+    });
+  }
+
+  if (fabList.length) {
+    fabData = fabList;
+    localStorage.setItem(K_FAB, JSON.stringify(fabData));
+  }
+  return catList;
+}
+
 function parseEnquiryRows(sheetName, rows) {
   const hIdx = findHeaderIdx(rows, 15);
   const headers = hIdx >= 0 && rows[hIdx] ? rows[hIdx].map(normH) : [];
@@ -1066,7 +1148,9 @@ function parseRowsBySheet(sheetName, rows) {
   }
 
   let parsed = [];
-  if (sLow.includes('enquiry')) {
+  if (sLow.includes('fab')) {
+    parsed = parseFabSheetRows(sheetName, rows);
+  } else if (sLow.includes('enquiry')) {
     parsed = parseEnquiryRows(sheetName, rows);
   } else if (sLow.includes('upcoming')) {
     parsed = parseUpcomingSaRows(sheetName, rows);
@@ -1171,7 +1255,12 @@ function calcEstimator() {
   document.getElementById('t20H').textContent = H > 0 ? (2.28/H).toFixed(2) : '-';
   document.getElementById('t20V').textContent = `${(L*W*H).toFixed(2)} m³`;
 
-  const matches = fabData.filter(r => Math.abs(r.L - L) <= 0.05 && Math.abs(r.W - W) <= 0.05 && Math.abs(r.H - H) <= 0.05);
+  const matches = fabData.filter(r =>
+    r.L > 0 && r.W > 0 && r.H > 0 &&
+    Math.abs(r.L - L) <= 0.05 &&
+    Math.abs(r.W - W) <= 0.05 &&
+    Math.abs(r.H - H) <= 0.05
+  );
   const p40 = matches.length ? Math.round(matches.reduce((a, b) => a + (b.c40 || th40), 0) / matches.length) : th40;
   const p20 = matches.length ? Math.round(matches.reduce((a, b) => a + (b.c20 || th20), 0) / matches.length) : th20;
 
@@ -1182,7 +1271,7 @@ function calcEstimator() {
   document.getElementById('res20Sub').textContent = gw ? `Berat: ${(p20 * gw).toLocaleString()} kg` : (matches.length ? 'Data Sebenar FAB' : 'Kiraan Dimensi');
 
   document.getElementById('fabMatchBody').innerHTML = matches.length
-    ? matches.slice(0, 60).map(m => `<tr><td><strong>${esc(m.article)}</strong></td><td>${esc(m.code)}</td><td>${esc(m.size)}</td><td>${m.c20 || '-'}</td><td><strong>${m.c40 || '-'}</strong></td></tr>`).join('')
+    ? matches.slice(0, 60).map(m => `<tr><td><strong>${esc(m.article)}</strong></td><td>${esc(m.code)}</td><td>${esc(m.size)}</td><td>${m.c20 ?? '-'}</td><td><strong>${m.c40 ?? '-'}</strong></td></tr>`).join('')
     : `<tr><td colspan="5" style="text-align:center;color:#64748b;">Tiada padanan langsung dalam Fab (Internal).</td></tr>`;
 
   const w40 = gw ? p40 * gw : 0;
@@ -1192,7 +1281,7 @@ function calcEstimator() {
 }
 
 function copyEstimatorWA() {
-  copyWA(`*Anggaran Kontena (Desktop V1.8)*\nSaiz: ${inL.value}m x ${inW.value}m x ${inH.value}m\n40'HC: *${res40.textContent.trim()}* | 20': *${res20.textContent.trim()}*`);
+  copyWA(`*Anggaran Kontena (Desktop V1.9)*\nSaiz: ${inL.value}m x ${inW.value}m x ${inH.value}m\n40'HC: *${res40.textContent.trim()}* | 20': *${res20.textContent.trim()}*`);
 }
 
 function validItems() { return allCatalog().filter(r => (r.c40 > 0) || (r.c20 > 0)); }
@@ -1264,7 +1353,7 @@ function renderGabungan() {
   recalcGabunganOnly();
 }
 
-function copyGabWA() { copyWA(`*Keperluan Kontena (Desktop V1.8)*\n40'HC: *${gab40.textContent.trim()}* (${gab40Meta.textContent})\n20': *${gab20.textContent.trim()}*`); }
+function copyGabWA() { copyWA(`*Keperluan Kontena (Desktop V1.9)*\n40'HC: *${gab40.textContent.trim()}* (${gab40Meta.textContent})\n20': *${gab20.textContent.trim()}*`); }
 
 function recalcCampuranOnly() {
   const list = validItems();
@@ -1319,7 +1408,7 @@ function renderCampuran() {
   recalcCampuranOnly();
 }
 
-function copyMixWA() { copyWA(`*Muatan Campuran (Desktop V1.8)*\nRuang: *${mixPct.textContent.trim()}*\nUnit: *${mixUnits.textContent.trim()}* (${mixKg.textContent})`); }
+function copyMixWA() { copyWA(`*Muatan Campuran (Desktop V1.9)*\nRuang: *${mixPct.textContent.trim()}*\nUnit: *${mixUnits.textContent.trim()}* (${mixKg.textContent})`); }
 
 function populateSelects() {
   const catalog = allCatalog();
