@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Logistics Toolbox Desktop V1.2 — Logistics Senawang</title>
+  <title>Logistics Toolbox Desktop V1.3 — Logistics Senawang</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
@@ -483,7 +483,7 @@
 <header class="dt-topbar">
   <div class="dt-brand">
     <h1>&#x1F4E6; Logistics Toolbox Desktop</h1>
-    <span class="dt-badge">V1.1</span>
+    <span class="dt-badge">V1.3</span>
     <span class="dt-pill" id="dtCountPill">0 REKOD</span>
   </div>
   <div class="dt-sync-area">
@@ -888,6 +888,76 @@ function findHeaderIdx(rows, maxScan = 15) {
   return 0;
 }
 
+function parseEnquiryRows(sheetName, rows) {
+  const hIdx = findHeaderIdx(rows, 15);
+  const headers = rows[hIdx].map(normH);
+  const idxArt = headers.findIndex(h => h === 'article' || h.includes('grade') || h === 'category');
+  const idxCode = headers.findIndex(h => h === 'item code' || h === 'code');
+  const idxSize = headers.findIndex(h => h === 'size' || h.includes('saiz') || h.includes('dimensi') || h.includes('packaging'));
+  const idxGw = headers.findIndex(h => h.includes('gw') || h.includes('weight'));
+  const idx20 = headers.findIndex(h => (h === "20'" || h.startsWith("20'") || h.includes("20'")) && !h.includes('lori') && !h.includes('susunan'));
+  const idx40 = headers.findIndex(h => (h === "40'" || h.startsWith("40'") || h.includes("40'hc") || h.includes("40'")) && !h.includes('lori') && !h.includes('susunan'));
+  const idxUpd = headers.findIndex(h => h === 'update' || h === 'tarikh' || h === 'date');
+
+  const out = [];
+  for (let i = hIdx + 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r || r.every(c => !str(c))) continue;
+    const rawArt = idxArt !== -1 ? str(r[idxArt]) : str(r[0]);
+    const rawCode = idxCode !== -1 ? str(r[idxCode]) : str(r[1]);
+    if (!rawArt && !rawCode) continue;
+    const lowArt = normH(rawArt);
+    if (lowArt === 'article' || lowArt === 'grade / article' || lowArt === 'grade') continue;
+
+    out.push({
+      sheet: sheetName,
+      article: rawArt || rawCode,
+      code: rawCode || rawArt,
+      size: idxSize !== -1 ? str(r[idxSize]) : str(r[2]),
+      gw: idxGw !== -1 ? num(r[idxGw]) : null,
+      c20: idx20 !== -1 ? num(r[idx20]) : null,
+      c40: idx40 !== -1 ? num(r[idx40]) : null,
+      update: idxUpd !== -1 ? (str(r[idxUpd]) || '-') : '-'
+    });
+  }
+  return out;
+}
+
+function parseUpcomingSaRows(sheetName, rows) {
+  const hIdx = findHeaderIdx(rows, 15);
+  const headers = rows[hIdx].map(normH);
+  const idxArt = headers.findIndex(h => h.includes('grade') || h === 'article' || h === 'category');
+  const idxCode = headers.findIndex(h => h === 'item code' || h === 'code');
+  const idxSize = headers.findIndex(h => h === 'size' || h.includes('saiz') || h.includes('length') || h.includes('width'));
+  const idxGw = headers.findIndex(h => h.includes('gw40') || h.includes('gw') || h.includes('weight'));
+  const idx20 = headers.findIndex(h => h.includes("20'") || h.includes('roll (20'));
+  const idx40 = headers.findIndex(h => h.includes("40'") || h.includes('roll (40'));
+  const idxUpd = headers.findIndex(h => h === 'update' || h === 'tarikh' || h === 'date' || h.includes('eta'));
+
+  const out = [];
+  for (let i = hIdx + 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r || r.every(c => !str(c))) continue;
+    const rawArt = idxArt !== -1 ? str(r[idxArt]) : str(r[0]);
+    const rawCode = idxCode !== -1 ? str(r[idxCode]) : str(r[1]);
+    if (!rawArt && !rawCode) continue;
+    const lowArt = normH(rawArt);
+    if (lowArt === 'article' || lowArt === 'grade / article' || lowArt === 'grade') continue;
+
+    out.push({
+      sheet: sheetName,
+      article: rawArt || rawCode,
+      code: rawCode || rawArt,
+      size: idxSize !== -1 ? str(r[idxSize]) : str(r[2]),
+      gw: idxGw !== -1 ? num(r[idxGw]) : null,
+      c20: idx20 !== -1 ? num(r[idx20]) : null,
+      c40: idx40 !== -1 ? num(r[idx40]) : null,
+      update: idxUpd !== -1 ? (str(r[idxUpd]) || '-') : '-'
+    });
+  }
+  return out;
+}
+
 function parseRowsBySheet(sheetName, rows) {
   if (!Array.isArray(rows) || rows.length < 2) return;
   const sLow = normH(sheetName);
@@ -921,40 +991,45 @@ function parseRowsBySheet(sheetName, rows) {
     }));
   }
 
-  const hIdx = findHeaderIdx(rows, 15);
-  const headers = rows[hIdx].map(normH);
-  const idxArt = headers.findIndex(h => h === 'article' || h.includes('grade') || h === 'category');
-  const idxCode = headers.findIndex(h => h === 'item code' || h === 'code');
-  const idxSize = headers.findIndex(h => h === 'size' || h.includes('dimensi'));
-  const idxGw = headers.findIndex(h => h.includes('gw') || h.includes('weight'));
-  const idx20 = headers.findIndex(h => (h === "20'" || h.startsWith("20'") || h.includes("20'")) && !h.includes('lori') && !h.includes('susunan'));
-  const idx40 = headers.findIndex(h => (h === "40'" || h.startsWith("40'") || h.includes("40'hc") || h.includes("40'")) && !h.includes('lori') && !h.includes('susunan'));
-  const idxUpd = headers.findIndex(h => h === 'update' || h === 'tarikh' || h === 'date');
+  let parsed = [];
+  if (sLow.includes('enquiry')) {
+    parsed = parseEnquiryRows(sheetName, rows);
+  } else if (sLow.includes('upcoming')) {
+    parsed = parseUpcomingSaRows(sheetName, rows);
+  } else {
+    const hIdx = findHeaderIdx(rows, 15);
+    const headers = rows[hIdx].map(normH);
+    const idxArt = headers.findIndex(h => h === 'article' || h.includes('grade') || h === 'category');
+    const idxCode = headers.findIndex(h => h === 'item code' || h === 'code');
+    const idxSize = headers.findIndex(h => h === 'size' || h.includes('dimensi'));
+    const idxGw = headers.findIndex(h => h.includes('gw') || h.includes('weight'));
+    const idx20 = headers.findIndex(h => (h === "20'" || h.startsWith("20'") || h.includes("20'")) && !h.includes('lori') && !h.includes('susunan'));
+    const idx40 = headers.findIndex(h => (h === "40'" || h.startsWith("40'") || h.includes("40'hc") || h.includes("40'")) && !h.includes('lori') && !h.includes('susunan'));
+    const idxUpd = headers.findIndex(h => h === 'update' || h === 'tarikh' || h === 'date');
 
-  const parsed = [];
-  for (let i = hIdx + 1; i < rows.length; i++) {
-    const r = rows[i];
-    if (!r || r.every(c => !str(c))) continue;
-    const rawArt = idxArt !== -1 ? str(r[idxArt]) : str(r[0]);
-    const rawCode = idxCode !== -1 ? str(r[idxCode]) : str(r[1]);
-    if (!rawArt && !rawCode) continue;
-    if (normH(rawArt) === 'article' || normH(rawArt) === 'grade / article') continue;
+    for (let i = hIdx + 1; i < rows.length; i++) {
+      const r = rows[i];
+      if (!r || r.every(c => !str(c))) continue;
+      const rawArt = idxArt !== -1 ? str(r[idxArt]) : str(r[0]);
+      const rawCode = idxCode !== -1 ? str(r[idxCode]) : str(r[1]);
+      if (!rawArt && !rawCode) continue;
+      if (normH(rawArt) === 'article' || normH(rawArt) === 'grade / article') continue;
 
-    parsed.push({
-      sheet: sheetName,
-      article: rawArt || rawCode,
-      code: rawCode || rawArt,
-      size: idxSize !== -1 ? str(r[idxSize]) : str(r[2]),
-      gw: idxGw !== -1 ? num(r[idxGw]) : null,
-      c20: idx20 !== -1 ? num(r[idx20]) : null,
-      c40: idx40 !== -1 ? num(r[idx40]) : null,
-      update: idxUpd !== -1 ? (str(r[idxUpd]) || '-') : '-'
-    });
+      parsed.push({
+        sheet: sheetName,
+        article: rawArt || rawCode,
+        code: rawCode || rawArt,
+        size: idxSize !== -1 ? str(r[idxSize]) : str(r[2]),
+        gw: idxGw !== -1 ? num(r[idxGw]) : null,
+        c20: idx20 !== -1 ? num(r[idx20]) : null,
+        c40: idx40 !== -1 ? num(r[idx40]) : null,
+        update: idxUpd !== -1 ? (str(r[idxUpd]) || '-') : '-'
+      });
+    }
   }
 
   catData = catData.filter(x => x.sheet !== sheetName).concat(parsed);
 }
-
 async function syncSheet(notify = false) {
   if (isSyncBusy) return;
   isSyncBusy = true;
