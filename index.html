@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Logistics Toolbox Desktop V1.6 — Logistics Senawang</title>
+  <title>Logistics Toolbox Desktop V1.7 — Logistics Senawang</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
@@ -259,6 +259,11 @@
       color: var(--text);
     }
 
+    .dt-input-yellow:focus {
+      outline: none;
+      border-color: var(--input-border);
+    }
+
     .dt-input, .dt-select {
       width: 100%;
       padding: 9px 11px;
@@ -283,6 +288,12 @@
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
+    }
+
+    .dt-preset:hover {
+      background: #e0f2fe;
+      border-color: #38bdf8;
+      color: #0369a1;
     }
 
     .dt-res-grid {
@@ -483,7 +494,7 @@
 <header class="dt-topbar">
   <div class="dt-brand">
     <h1>&#x1F4E6; Logistics Toolbox Desktop</h1>
-    <span class="dt-badge">V1.6</span>
+    <span class="dt-badge">V1.7</span>
     <span class="dt-pill" id="dtCountPill">0 REKOD</span>
   </div>
   <div class="dt-sync-area">
@@ -627,7 +638,7 @@
           <div class="dt-card-head"><h2 class="dt-card-title">1. Muatan Campuran</h2></div>
           <div style="margin-bottom:10px;">
             <label>Sasaran Kontena / Lori</label>
-            <select id="mixTarget" class="dt-select" onchange="renderCampuran()">
+            <select id="mixTarget" class="dt-select" onchange="recalcCampuranOnly()">
               <option value="40">Kontena 40' / 40'HC (Had 25,000 kg)</option>
               <option value="20">Kontena 20' Std (Had 25,000 kg)</option>
               <option value="t5">Lori 5 Tan (Had 5,000 kg)</option>
@@ -806,6 +817,7 @@
 <div class="dt-toast" id="dtToast">Disalin!</div>
 
 <script>
+const SHEET_ID = '1KN1aFkJ-62OVTvQRvsjb-YQPV1yNQ4F5bdf7eQZ2A6M';
 const DEFAULT_API = 'https://script.google.com/macros/s/AKfycby-H9ZCVegUg6dUzVMHww1RwGryIHYOu8dhdKMiEL_uxhdipYAgUSx9nUQCXUx5zcYg/exec';
 const K_CAT = 'dt_v1_cat', K_FAB = 'dt_v1_fab', K_AO = 'dt_v1_ao', K_LK = 'dt_v1_lk', K_MAN = 'dt_v1_man', K_API = 'solmax_v5_apps_script_url', K_SYNC = 'dt_v1_last_sync';
 
@@ -859,7 +871,12 @@ function renderActivePage(name) {
   else if (name === 'katalog') renderCatalog();
 }
 
-function allCatalog() { return [...manData, ...catData]; }
+function allCatalog() {
+  return [...manData, ...catData].filter(r => {
+    const sh = normH(r.sheet);
+    return !sh.includes('est calculator') && !sh.includes('calculator') && !sh.startsWith('est ');
+  });
+}
 
 function loadCache() {
   catData = JSON.parse(localStorage.getItem(K_CAT) || '[]');
@@ -890,7 +907,7 @@ function findHeaderIdx(rows, maxScan = 15) {
 
 function parseEnquiryRows(sheetName, rows) {
   const hIdx = findHeaderIdx(rows, 15);
-  const headers = rows[hIdx].map(normH);
+  const headers = hIdx >= 0 && rows[hIdx] ? rows[hIdx].map(normH) : [];
   const idxArt = headers.findIndex(h => h === 'article' || h.includes('grade') || h === 'category');
   const idxCode = headers.findIndex(h => h === 'item code' || h === 'code');
   const idxSize = headers.findIndex(h => h === 'size' || h.includes('saiz') || h.includes('dimensi') || h.includes('packaging'));
@@ -934,7 +951,6 @@ function parseUpcomingSaRows(sheetName, rows) {
     h => h === 'size' || h.includes('saiz') || h.includes('length') || h.includes('width') || h.includes('dimensi')
   );
 
-  // Prioritaskan header "Berat 1 Roll" / "1 roll" / "net", dan hindari "gw40"
   let idxGw = headers.findIndex(
     h =>
       h.includes('berat 1 roll') ||
@@ -975,11 +991,8 @@ function parseUpcomingSaRows(sheetName, rows) {
     ) continue;
 
     const sizeVal = idxSize !== -1 ? str(r[idxSize]) : '';
-
-    // Ambil nilai dari Kolom M (r[12]) terlebih dahulu, lalu fallback ke header yang terdeteksi
     const colMWal = r.length > 12 ? num(r[12]) : null;
     const gwVal = colMWal !== null ? colMWal : (idxGw !== -1 ? num(r[idxGw]) : null);
-
     const c20Val = idx20 !== -1 ? num(r[idx20]) : null;
     const c40Val = idx40 !== -1 ? num(r[idx40]) : null;
     const updVal = idxUpd !== -1 ? (str(r[idxUpd]) || '-') : '-';
@@ -1000,10 +1013,14 @@ function parseUpcomingSaRows(sheetName, rows) {
 
   return out;
 }
-  
+
 function parseRowsBySheet(sheetName, rows) {
   if (!Array.isArray(rows) || rows.length < 2) return;
   const sLow = normH(sheetName);
+
+  if (sLow.includes('est calculator') || sLow.includes('calculator') || sLow.startsWith('est ')) {
+    return;
+  }
 
   if (sLow.includes('log kombinasi')) {
     const hIdx = findHeaderIdx(rows, 8);
@@ -1073,6 +1090,7 @@ function parseRowsBySheet(sheetName, rows) {
 
   catData = catData.filter(x => x.sheet !== sheetName).concat(parsed);
 }
+
 async function syncSheet(notify = false) {
   if (isSyncBusy) return;
   isSyncBusy = true;
@@ -1160,7 +1178,7 @@ function calcEstimator() {
 }
 
 function copyEstimatorWA() {
-  copyWA(`*Anggaran Kontena (Desktop V1.1)*\nSaiz: ${inL.value}m x ${inW.value}m x ${inH.value}m\n40'HC: *${res40.textContent.trim()}* | 20': *${res20.textContent.trim()}*`);
+  copyWA(`*Anggaran Kontena (Desktop V1.7)*\nSaiz: ${inL.value}m x ${inW.value}m x ${inH.value}m\n40'HC: *${res40.textContent.trim()}* | 20': *${res20.textContent.trim()}*`);
 }
 
 function validItems() { return allCatalog().filter(r => (r.c40 > 0) || (r.c20 > 0)); }
@@ -1208,6 +1226,8 @@ function renderGabungan() {
   recalcGabunganOnly();
 }
 
+function copyGabWA() { copyWA(`*Keperluan Kontena (Desktop V1.7)*\n40'HC: *${gab40.textContent.trim()}* (${gab40Meta.textContent})\n20': *${gab20.textContent.trim()}*`); }
+
 function recalcCampuranOnly() {
   const list = validItems();
   const target = document.getElementById('mixTarget').value;
@@ -1250,7 +1270,7 @@ function renderCampuran() {
   recalcCampuranOnly();
 }
 
-function copyMixWA() { copyWA(`*Muatan Campuran (Desktop V1.1)*\nRuang: *${mixPct.textContent.trim()}*\nUnit: *${mixUnits.textContent.trim()}* (${mixKg.textContent})`); }
+function copyMixWA() { copyWA(`*Muatan Campuran (Desktop V1.7)*\nRuang: *${mixPct.textContent.trim()}*\nUnit: *${mixUnits.textContent.trim()}* (${mixKg.textContent})`); }
 
 function populateSelects() {
   const catalog = allCatalog();
@@ -1367,6 +1387,17 @@ function renderCatalog() {
         </tr>`;
       }).join('')
     : `<tr><td colspan="8" style="text-align:center;color:#64748b;">Tiada rekod sepadan.</td></tr>`;
+}
+
+function openAddModal() { document.getElementById('addModal').classList.add('open'); }
+function openApiModal() { document.getElementById('apiUrlInput').value = getApi(); document.getElementById('apiModal').classList.add('open'); }
+function openBackupModal() { document.getElementById('backupModal').classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function saveApiUrl() {
+  localStorage.setItem(K_API, document.getElementById('apiUrlInput').value.trim());
+  closeModal('apiModal');
+  syncSheet(true);
 }
 
 async function saveNewRecord() {
