@@ -906,25 +906,51 @@ function findHeaderRow(rows, maxScan = 15) {
   return 0;
 }
 
-function parseRowsBySheet(sheetName, rows) {
-  if (!Array.isArray(rows) || rows.length < 2) return;
-  const sLow = normH(sheetName);
+function parseFabRows(sheetName, rows) {
+  let hIdx = -1;
+  let col = { art: -1, code: -1, size: -1, gw: -1, c20: -1, c40: -1, upd: -1 };
 
-  // 1. Tab Log Kombinasi
-  if (sLow.includes('log kombinasi')) {
-    const hIdx = findHeaderRow(rows, 8);
-    lkData = rows.slice(hIdx + 1).filter(r => r && (str(r[1]) || str(r[4]))).map(r => ({
-      tarikh: str(r[0]) || '-',
-      kod: str(r[1]),
-      saiz: str(r[2]),
-      kenderaan: str(r[3]),
-      kombinasi: str(r[4]),
-      jumlahRoll: num(r[5]),
-      catatan: str(r[6]),
-      isMasterRule: str(r[1]).toLowerCase().includes('rujukan') || str(r[1]).toLowerCase().includes('standard')
-    }));
-    return;
+  for (let i = 0; i < Math.min(rows.length, 20); i++) {
+    const low = rows[i].map(normH);
+    if (low.some(h => h === 'article' || h.includes('grade')) && low.some(h => h === 'item code' || h === 'code')) {
+      hIdx = i;
+      low.forEach((h, idx) => {
+        if (col.art === -1 && (h === 'article' || h.includes('grade'))) col.art = idx;
+        else if (col.code === -1 && (h === 'item code' || h === 'code')) col.code = idx;
+        else if (col.size === -1 && (h === 'size' || h.includes('dimensi'))) col.size = idx;
+        else if (col.gw === -1 && (h.includes('gw') || h.includes('weight'))) col.gw = idx;
+        else if (col.c20 === -1 && (h === "20'" || h.startsWith("20'") || h.includes("20'"))) col.c20 = idx;
+        else if (col.c40 === -1 && (h === "40'" || h.startsWith("40'") || h.includes("40'hc") || h.includes("40'"))) col.c40 = idx;
+        else if (col.upd === -1 && (h === 'update' || h === 'tarikh' || h === 'date')) col.upd = idx;
+      });
+      break;
+    }
   }
+
+  if (hIdx === -1) return [];
+
+  const out = [];
+  for (let i = hIdx + 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r || r.every(c => !str(c))) continue;
+    const art = col.art !== -1 ? str(r[col.art]) : str(r[0]);
+    const code = col.code !== -1 ? str(r[col.code]) : str(r[1]);
+    if (!art && !code) continue;
+    if (normH(art) === 'article' || normH(art) === 'grade / article') continue;
+
+    out.push({
+      sheet: sheetName,
+      article: art || code,
+      code: code || art,
+      size: col.size !== -1 ? str(r[col.size]) : '',
+      gw: col.gw !== -1 ? num(r[col.gw]) : null,
+      c20: col.c20 !== -1 ? num(r[col.c20]) : null,
+      c40: col.c40 !== -1 ? num(r[col.c40]) : null,
+      update: col.upd !== -1 ? (str(r[col.upd]) || '-') : '-'
+    });
+  }
+  return out;
+}
 
   // 2. Tab Article Out
   if (sLow.includes('article out')) {
