@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Logistics Toolbox Desktop V1.15 — Logistics Senawang</title>
+  <title>Logistics Toolbox Desktop V1.16 — Logistics Senawang</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
@@ -206,6 +206,7 @@
       margin-bottom: 12px;
       padding-bottom: 8px;
       border-bottom: 1px solid #e2e8f0;
+      flex-wrap: wrap;
     }
 
     .dt-card-title {
@@ -214,6 +215,12 @@
       font-weight: 800;
       text-transform: uppercase;
       color: var(--navy);
+    }
+
+    .dt-report-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
     }
 
     .dt-grid-2 {
@@ -428,6 +435,25 @@
       font-size: 12px;
       font-weight: 800;
       cursor: pointer;
+    }
+
+    .dt-wa-btn:hover {
+      background: #d1fae5;
+    }
+
+    .dt-email-btn {
+      background: #eff6ff;
+      border: 1.5px solid #93c5fd;
+      color: #1d4ed8;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .dt-email-btn:hover {
+      background: #dbeafe;
     }
 
     .dt-table-wrap {
@@ -657,8 +683,8 @@
 
 <header class="dt-topbar">
   <div class="dt-brand">
-    <h1>&#x1F4E6; Logistics Toolbox Desktop</h1>
-    <span class="dt-badge">V1.15</span>
+    <h1>📦 Logistics Toolbox Desktop</h1>
+    <span class="dt-badge">V1.16</span>
     <span class="dt-pill" id="dtCountPill">0 REKOD</span>
   </div>
   <div class="dt-sync-area">
@@ -667,21 +693,21 @@
       <div style="font-size:11px;color:#94a3b8;" id="dtLastSync">Sync terakhir: Belum pernah</div>
     </div>
     <button type="button" class="dt-btn green" onclick="openAddModal()">+ Rekod</button>
-    <button type="button" class="dt-btn" onclick="openApiModal()">&#x2699; API</button>
-    <button type="button" class="dt-btn" onclick="openBackupModal()">&#x1F4BE; Backup / Excel</button>
-    <button type="button" class="dt-btn" id="dtBtnSync" onclick="syncSheet(true)">&#x21bb; Sync</button>
+    <button type="button" class="dt-btn" onclick="openApiModal()">⚙ API</button>
+    <button type="button" class="dt-btn" onclick="openBackupModal()">💾 Backup / Excel</button>
+    <button type="button" class="dt-btn" id="dtBtnSync" onclick="syncSheet(true)">↻ Sync</button>
   </div>
 </header>
 
 <div class="dt-layout">
   <aside class="dt-sidebar">
     <div class="dt-side-title">Menu Desktop</div>
-    <button type="button" class="dt-nav active" id="nav-anggaran" onclick="switchTab('anggaran')">&#x1F4D0; Anggaran Saiz</button>
-    <button type="button" class="dt-nav" id="nav-gabungan" onclick="switchTab('gabungan')">&#x1F4E6; Keperluan Kontena</button>
-    <button type="button" class="dt-nav" id="nav-campuran" onclick="switchTab('campuran')">&#x1F9E9; Muatan Campuran</button>
-    <button type="button" class="dt-nav" id="nav-lori" onclick="switchTab('lori')">&#x1F69B; Carian &amp; Cadangan Lori</button>
-    <button type="button" class="dt-nav" id="nav-kombinasi" onclick="switchTab('kombinasi')">&#x1F5C2; Rujukan Kombinasi</button>
-    <button type="button" class="dt-nav" id="nav-katalog" onclick="switchTab('katalog')">&#x1F4CB; Katalog V3.0</button>
+    <button type="button" class="dt-nav active" id="nav-anggaran" onclick="switchTab('anggaran')">📐 Anggaran Saiz</button>
+    <button type="button" class="dt-nav" id="nav-gabungan" onclick="switchTab('gabungan')">📦 Keperluan Kontena</button>
+    <button type="button" class="dt-nav" id="nav-campuran" onclick="switchTab('campuran')">🧩 Muatan Campuran</button>
+    <button type="button" class="dt-nav" id="nav-lori" onclick="switchTab('lori')">🚛 Carian & Cadangan Lori</button>
+    <button type="button" class="dt-nav" id="nav-kombinasi" onclick="switchTab('kombinasi')">🗂 Rujukan Kombinasi</button>
+    <button type="button" class="dt-nav" id="nav-katalog" onclick="switchTab('katalog')">📋 Katalog V3.0</button>
   </aside>
 
   <main class="dt-content">
@@ -704,16 +730,19 @@
               <button type="button" class="dt-preset" onclick="setDim(4.0,0.6,0.6)">Roll 4.0m (KE)</button>
               <button type="button" class="dt-preset" onclick="setDim(4.5,0.6,0.6)">Roll 4.5m (ENM)</button>
               <button type="button" class="dt-preset" onclick="setDim(5.0,0.6,0.6)">Roll 5.0m (PET)</button>
-              <button type="button" class="dt-preset" onclick="setDim(1.1,1.1,2.2)">Pallet PVD 1.1&times;1.1&times;2.2m</button>
-              <button type="button" class="dt-preset" onclick="setDim(1.7,0.8,0.65)">1.7&times;0.8&times;0.65</button>
-              <button type="button" class="dt-preset" onclick="setDim(2.5,1.0,1.0)">2.5&times;1.0&times;1.0</button>
+              <button type="button" class="dt-preset" onclick="setDim(1.1,1.1,2.2)">Pallet PVD 1.1×1.1×2.2m</button>
+              <button type="button" class="dt-preset" onclick="setDim(1.7,0.8,0.65)">1.7×0.8×0.65</button>
+              <button type="button" class="dt-preset" onclick="setDim(2.5,1.0,1.0)">2.5×1.0×1.0</button>
             </div>
           </div>
 
           <div class="dt-card">
             <div class="dt-card-head">
               <h2 class="dt-card-title">2. Keputusan Kapasiti Kontena</h2>
-              <button type="button" class="dt-wa-btn" onclick="copyEstimatorWA()">&#x1F4CB; Salin WA</button>
+              <div class="dt-report-actions">
+                <button type="button" class="dt-wa-btn" onclick="copyEstimatorWA()">📋 Salin WA</button>
+                <button type="button" class="dt-email-btn" onclick="copyEstimatorEmail()">✉ Salin Emel</button>
+              </div>
             </div>
             <div class="dt-res-grid">
               <div class="dt-res-box hi">
@@ -781,7 +810,10 @@
         <div class="dt-card">
           <div class="dt-card-head">
             <h2 class="dt-card-title">2. Jumlah Keperluan Kontena</h2>
-            <button type="button" class="dt-wa-btn" onclick="copyGabWA()">&#x1F4CB; Salin WA</button>
+            <div class="dt-report-actions">
+              <button type="button" class="dt-wa-btn" onclick="copyGabWA()">📋 Salin WA</button>
+              <button type="button" class="dt-email-btn" onclick="copyGabEmail()">✉ Salin Emel</button>
+            </div>
           </div>
           <div class="dt-res-grid">
             <div class="dt-res-box hi">
@@ -833,8 +865,11 @@
         </div>
         <div class="dt-card">
           <div class="dt-card-head">
-            <h2 class="dt-card-title">2. Status Ruang &amp; Berat</h2>
-            <button type="button" class="dt-wa-btn" onclick="copyMixWA()">&#x1F4CB; Salin WA</button>
+            <h2 class="dt-card-title">2. Status Ruang & Berat</h2>
+            <div class="dt-report-actions">
+              <button type="button" class="dt-wa-btn" onclick="copyMixWA()">📋 Salin WA</button>
+              <button type="button" class="dt-email-btn" onclick="copyMixEmail()">✉ Salin Emel</button>
+            </div>
           </div>
           <div class="dt-res-grid">
             <div class="dt-res-box hi">
@@ -843,7 +878,7 @@
               <div style="font-size:12px;" id="mixSpace">-</div>
             </div>
             <div class="dt-res-box">
-              <div style="font-size:11px;font-weight:800;color:#475569;">JUMLAH &amp; BERAT</div>
+              <div style="font-size:11px;font-weight:800;color:#475569;">JUMLAH & BERAT</div>
               <div class="dt-res-big" id="mixUnits">0 <span>pcs</span></div>
               <div style="font-size:12px;" id="mixKg">-</div>
             </div>
@@ -857,7 +892,7 @@
     <section id="page-lori" class="dt-page">
       <div class="dt-split">
         <div class="dt-card">
-          <div class="dt-card-head"><h2 class="dt-card-title">1. Tapis &amp; Kuantiti Lori</h2></div>
+          <div class="dt-card-head"><h2 class="dt-card-title">1. Tapis & Kuantiti Lori</h2></div>
           <div class="dt-search-bar">
             <input type="text" id="loriSearch" class="dt-input" placeholder="Cari Article, Code, Saiz..." oninput="renderLori()">
             <button type="button" class="dt-btn-reset" onclick="resetLoriFilters()">Reset</button>
@@ -894,7 +929,7 @@
     <!-- 5. RUJUKAN KOMBINASI -->
     <section id="page-kombinasi" class="dt-page">
       <div class="dt-card">
-        <div class="dt-card-head"><h2 class="dt-card-title">Rujukan Kombinasi &amp; Piawaian Muatan</h2></div>
+        <div class="dt-card-head"><h2 class="dt-card-title">Rujukan Kombinasi & Piawaian Muatan</h2></div>
         <div class="dt-chips" id="kombChips">
           <button type="button" class="dt-chip active" data-kf="ALL" onclick="setKombFilter('ALL',this)">Semua</button>
           <button type="button" class="dt-chip" data-kf="ACTUAL" onclick="setKombFilter('ACTUAL',this)">Rekod Trip</button>
@@ -969,12 +1004,12 @@
   <div class="dt-modal-card">
     <div class="dt-card-head">
       <h2 class="dt-card-title">Tambah Rekod ke Google Sheet</h2>
-      <button type="button" class="dt-btn-del" onclick="closeModal('addModal')">&times;</button>
+      <button type="button" class="dt-btn-del" onclick="closeModal('addModal')">×</button>
     </div>
     <div style="margin-bottom:8px;">
       <label>Tab Sasaran</label>
       <select id="mTab" class="dt-select">
-        <option value="Rekod App">Rekod App (Kontena 20' &amp; 40'HC)</option>
+        <option value="Rekod App">Rekod App (Kontena 20' & 40'HC)</option>
         <option value="Article Out">Article Out (Lori / Treler)</option>
       </select>
     </div>
@@ -987,7 +1022,7 @@
       <div><label>40'HC</label><input type="number" id="mC40" class="dt-input"></div>
     </div>
     <div style="margin-bottom:10px;"><label>Nota / Susunan</label><input type="text" id="mNote" class="dt-input"></div>
-    <button type="button" class="dt-btn-add" style="background:#0a2540;color:#fff;border:none;" onclick="saveNewRecord()">Simpan &amp; Hantar ke Sheet</button>
+    <button type="button" class="dt-btn-add" style="background:#0a2540;color:#fff;border:none;" onclick="saveNewRecord()">Simpan & Hantar ke Sheet</button>
   </div>
 </div>
 
@@ -996,13 +1031,13 @@
   <div class="dt-modal-card">
     <div class="dt-card-head">
       <h2 class="dt-card-title">URL Google Apps Script</h2>
-      <button type="button" class="dt-btn-del" onclick="closeModal('apiModal')">&times;</button>
+      <button type="button" class="dt-btn-del" onclick="closeModal('apiModal')">×</button>
     </div>
     <div style="margin-bottom:10px;">
       <label>Web App URL (.../exec)</label>
       <input type="url" id="apiUrlInput" class="dt-input" placeholder="https://script.google.com/macros/s/.../exec">
     </div>
-    <button type="button" class="dt-btn-add" style="background:#0284c7;color:#fff;border:none;" onclick="saveApiUrl()">Simpan &amp; Sync</button>
+    <button type="button" class="dt-btn-add" style="background:#0284c7;color:#fff;border:none;" onclick="saveApiUrl()">Simpan & Sync</button>
   </div>
 </div>
 
@@ -1010,8 +1045,8 @@
 <div class="dt-modal" id="backupModal" onclick="if(event.target===this) closeModal('backupModal')">
   <div class="dt-modal-card">
     <div class="dt-card-head">
-      <h2 class="dt-card-title">Backup JSON &amp; Muat Naik Excel</h2>
-      <button type="button" class="dt-btn-del" onclick="closeModal('backupModal')">&times;</button>
+      <h2 class="dt-card-title">Backup JSON & Muat Naik Excel</h2>
+      <button type="button" class="dt-btn-del" onclick="closeModal('backupModal')">×</button>
     </div>
     <div class="dt-grid-2">
       <button type="button" class="dt-btn-add" onclick="exportJson()">Salin JSON Manual</button>
@@ -1049,7 +1084,7 @@ let isSyncBusy = false;
 
 const num = v => { const m = String(v ?? '').replace(/,/g, '').match(/-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : null; };
 const str = v => (v === null || v === undefined) ? '' : String(v).trim();
-const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const esc = s => String(s ?? '').replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"');
 const normH = v => str(v).toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim();
 const getApi = () => (localStorage.getItem(K_API) ?? DEFAULT_API).trim();
 
@@ -1071,6 +1106,14 @@ function findItemByKey(list, key, fallbackIdx = 0) {
     if (found) return found;
   }
   return list[fallbackIdx] || list[0];
+}
+
+function getWeightStatusText(currentKg, limitKg) {
+  if (!currentKg || currentKg <= 0 || !limitKg || limitKg <= 0) return 'Tiada kiraan berat';
+  const pct = Math.round((currentKg / limitKg) * 100);
+  if (currentKg > limitKg) return `MELEBIHI HAD (+${Math.round(currentKg - limitKg).toLocaleString()} kg | ${pct}%)`;
+  if (pct >= 85) return `HAMPIR HAD (Baki ${Math.round(limitKg - currentKg).toLocaleString()} kg | ${pct}%)`;
+  return `SELAMAT (Baki ${Math.round(limitKg - currentKg).toLocaleString()} kg | ${pct}%)`;
 }
 
 function setQuickQuery(inputId, val, renderFn) {
@@ -1144,20 +1187,20 @@ function buildLoadLimitAlertHtml(currentKg, limitKg, labelName = 'Muatan') {
 
   if (currentKg > limitKg) {
     return `<div class="dt-alert-warn">
-      <div><strong>&#x26A0; MELEBIHI HAD MUATAN (${esc(labelName)}):</strong> ${currentKg.toLocaleString()} kg / ${limitKg.toLocaleString()} kg (${ratioPct}%)</div>
+      <div><strong>⚠ MELEBIHI HAD MUATAN (${esc(labelName)}):</strong> ${currentKg.toLocaleString()} kg / ${limitKg.toLocaleString()} kg (${ratioPct}%)</div>
       <div style="margin-top:4px;">Lebihan berat: <strong>+${diffKg.toLocaleString()} kg</strong>. Kurangkan kuantiti atau tukar ke kenderaan/kontena lebih besar.</div>
     </div>`;
   }
 
   if (ratioPct >= 85) {
     return `<div class="dt-alert-near">
-      <div><strong>&#x26A1; HAMPIR HAD MUATAN (${esc(labelName)}):</strong> ${currentKg.toLocaleString()} kg / ${limitKg.toLocaleString()} kg (${ratioPct}%)</div>
+      <div><strong>⚡ HAMPIR HAD MUATAN (${esc(labelName)}):</strong> ${currentKg.toLocaleString()} kg / ${limitKg.toLocaleString()} kg (${ratioPct}%)</div>
       <div style="margin-top:4px;">Baki had berat tinggal <strong>${Math.abs(diffKg).toLocaleString()} kg</strong>. Semak berat roll/unit sebelum muatan dikunci.</div>
     </div>`;
   }
 
   return `<div class="dt-alert-ok">
-    <div><strong>&#x2705; DALAM HAD MUATAN (${esc(labelName)}):</strong> ${currentKg.toLocaleString()} kg / ${limitKg.toLocaleString()} kg (${ratioPct}%)</div>
+    <div><strong>✅ DALAM HAD MUATAN (${esc(labelName)}):</strong> ${currentKg.toLocaleString()} kg / ${limitKg.toLocaleString()} kg (${ratioPct}%)</div>
     <div style="margin-top:4px;">Baki had berat: <strong>${Math.abs(diffKg).toLocaleString()} kg</strong>.</div>
   </div>`;
 }
@@ -1169,8 +1212,16 @@ function toast(msg) {
   setTimeout(() => el.classList.remove('show'), 2200);
 }
 
+function copyTextToClipboard(txt, successMsg) {
+  navigator.clipboard?.writeText(txt).then(() => toast(successMsg)).catch(() => prompt('Salin teks ini:', txt));
+}
+
 function copyWA(txt) {
-  navigator.clipboard?.writeText(txt).then(() => toast('Disalin untuk WhatsApp!')).catch(() => prompt('Salin teks ini:', txt));
+  copyTextToClipboard(txt, 'Ringkasan WhatsApp disalin!');
+}
+
+function copyEmail(txt) {
+  copyTextToClipboard(txt, 'Draf emel disalin!');
 }
 
 function switchTab(name) {
@@ -1621,7 +1672,33 @@ function calcEstimator() {
 }
 
 function copyEstimatorWA() {
-  copyWA(`*Anggaran Kontena (Desktop V1.15)*\nSaiz: ${inL.value}m x ${inW.value}m x ${inH.value}m\n40'HC: *${res40.textContent.trim()}* | 20': *${res20.textContent.trim()}*`);
+  const L = inL.value, W = inW.value, H = inH.value;
+  const gw = num(inGW.value);
+  const wLine = gw ? `\nAngg. Berat 40'HC: *${(num(res40.textContent) * gw).toLocaleString()} kg*` : '';
+  copyWA(`*RINGKASAN ANGGARAN SAIZ (DESKTOP V1.16)*\nDimensi: *${L}m x ${W}m x ${H}m*\n40'HC: *${res40.textContent.trim()}* (${res40Sub.textContent})\n20': *${res20.textContent.trim()}* (${res20Sub.textContent})${wLine}`);
+}
+
+function copyEstimatorEmail() {
+  const L = inL.value, W = inW.value, H = inH.value;
+  const gw = num(inGW.value);
+  const c40Num = num(res40.textContent) || 0;
+  const c20Num = num(res20.textContent) || 0;
+  const w40 = gw ? Math.round(c40Num * gw) : 0;
+  const w20 = gw ? Math.round(c20Num * gw) : 0;
+
+  const txt = [
+    `Subjek: Anggaran Kapasiti Kontena (${L}m x ${W}m x ${H}m)`,
+    '',
+    'Salam sejahtera,',
+    '',
+    'Berikut ialah ringkasan anggaran muatan kontena daripada Logistics Toolbox Desktop:',
+    `- Dimensi Barangan: ${L}m (L) x ${W}m (W) x ${H}m (H)`,
+    `- Anggaran 40'HC: ${c40Num} pcs (${res40Sub.textContent})${w40 ? ` | Status Had 25,000 kg: ${getWeightStatusText(w40, 25000)}` : ''}`,
+    `- Anggaran 20' Std: ${c20Num} pcs (${res20Sub.textContent})${w20 ? ` | Status Had 25,000 kg: ${getWeightStatusText(w20, 25000)}` : ''}`,
+    '',
+    'Terima kasih.'
+  ].join('\n');
+  copyEmail(txt);
 }
 
 function validItems() {
@@ -1689,7 +1766,7 @@ function recalcGabunganOnly() {
   document.getElementById('gab20').innerHTML = `${s20.toFixed(2)} <span>kontena</span>`;
   document.getElementById('gab40Meta').textContent = `Ruang: ${Math.round(s40 * 100)}% • Berat: ${kg ? kg.toLocaleString() + ' kg' : '-'}`;
   document.getElementById('gab20Meta').textContent = `Ruang: ${Math.round(s20 * 100)}% • Berat: ${kg ? kg.toLocaleString() + ' kg' : '-'}`;
-  document.getElementById('gabSopBox').innerHTML = keFlag ? `<div class="dt-alert-sop"><strong>SOP KE2300:</strong> Wajib guna Forklift Pipe Attachment (3.8m) &amp; rekod keselamatan.</div>` : '';
+  document.getElementById('gabSopBox').innerHTML = keFlag ? `<div class="dt-alert-sop"><strong>SOP KE2300:</strong> Wajib guna Forklift Pipe Attachment (3.8m) & rekod keselamatan.</div>` : '';
   document.getElementById('gabWeightBox').innerHTML = kg > 0 ? buildLoadLimitAlertHtml(kg, 25000, 'Rujukan Kontena (Had 25,000 kg)') : '';
 }
 
@@ -1717,7 +1794,7 @@ function renderGabungan() {
       <div class="dt-row-mix">
         <select class="dt-select" onchange="gabRows[${i}].key=this.value;recalcGabunganOnly()">${opts}</select>
         <input type="number" class="dt-input" value="${row.qty}" min="1" oninput="gabRows[${i}].qty=+this.value||0;recalcGabunganOnly()">
-        <button type="button" class="dt-btn-del" onclick="gabRows.splice(${i},1);renderGabungan()">&times;</button>
+        <button type="button" class="dt-btn-del" onclick="gabRows.splice(${i},1);renderGabungan()">×</button>
       </div>
       <div class="dt-row-meta" id="gabRowMeta_${i}">${buildGabRowBreakdownHtml(selectedItem, row.qty)}</div>
     </div>`;
@@ -1726,21 +1803,71 @@ function renderGabungan() {
   recalcGabunganOnly();
 }
 
-function copyGabWA() {
+function getGabReportData() {
   const list = validItems();
-  const lines = gabRows.map((row, i) => {
+  let kg = 0, totalUnits = 0, keFlag = false;
+  const rowsDetail = gabRows.map((row, i) => {
     const it = findItemByKey(list, row.key, i);
     if (!it || row.qty <= 0) return null;
-    const r40 = it.c40 > 0 ? `${(row.qty / it.c40).toFixed(2)} (40')` : '-';
+    totalUnits += row.qty;
+    const r40 = it.c40 > 0 ? (row.qty / it.c40) : null;
+    const r20 = it.c20 > 0 ? (row.qty / it.c20) : null;
+    const rowKg = it.gw ? Math.round(row.qty * it.gw) : null;
+    if (rowKg !== null) kg += rowKg;
+    if (`${it.article} ${it.code}`.toUpperCase().includes('KE2300')) keFlag = true;
+    return { it, qty: row.qty, r40, r20, rowKg };
+  }).filter(Boolean);
+  return { kg, totalUnits, keFlag, rowsDetail };
+}
+
+function copyGabWA() {
+  const { kg, keFlag, rowsDetail } = getGabReportData();
+  const lines = rowsDetail.map(({ it, qty, r40, rowKg }) => {
+    const rTxt = r40 !== null ? `${r40.toFixed(2)} (40')` : '-';
     const sz = it.size ? ` [${it.size}]` : '';
-    const w = it.gw ? `, ${Math.round(row.qty * it.gw).toLocaleString()} kg` : '';
-    return `• ${it.code || it.article}${sz}: ${row.qty} unit (${row.qty}/${it.c40 || '-'} = ${r40}${w})`;
-  }).filter(Boolean).join('\n');
-  copyWA(`*Keperluan Kontena (Desktop V1.15)*\n${lines}\n40'HC: *${gab40.textContent.trim()}* (${gab40Meta.textContent})\n20': *${gab20.textContent.trim()}*`);
+    const w = rowKg !== null ? `, ${rowKg.toLocaleString()} kg` : '';
+    return `• ${it.code || it.article}${sz}: ${qty} unit (${qty}/${it.c40 || '-'} = ${rTxt}${w})`;
+  }).join('\n');
+  const sopLine = keFlag ? '\n*SOP KE2300:* Wajib guna Forklift Pipe Attachment (3.8m) & rekod keselamatan.' : '';
+  const wStatus = kg > 0 ? `\nStatus Had (25,000 kg): *${getWeightStatusText(kg, 25000)}*` : '';
+  copyWA(`*RINGKASAN KEPERLUAN KONTENA (DESKTOP V1.16)*\n${lines}\n40'HC: *${gab40.textContent.trim()}* (${gab40Meta.textContent})\n20': *${gab20.textContent.trim()}*${wStatus}${sopLine}`);
+}
+
+function copyGabEmail() {
+  const { kg, totalUnits, keFlag, rowsDetail } = getGabReportData();
+  const itemLines = rowsDetail.map(({ it, qty, r40, r20, rowKg }) => {
+    const c40Txt = r40 !== null ? `${r40.toFixed(2)} (40')` : '-';
+    const c20Txt = r20 !== null ? `${r20.toFixed(2)} (20')` : '-';
+    const kgTxt = rowKg !== null ? `${rowKg.toLocaleString()} kg` : '-';
+    return `   - ${it.code || it.article} (${it.size || '-'}): ${qty} unit | Nisbah 40': ${c40Txt}, 20': ${c20Txt} | Angg. Berat: ${kgTxt}`;
+  }).join('\n');
+
+  const txt = [
+    'Subjek: Ringkasan Keperluan Kontena — Logistics Senawang',
+    '',
+    'Salam sejahtera,',
+    '',
+    'Berikut ialah ringkasan keperluan kontena daripada Logistics Toolbox Desktop:',
+    '',
+    '1. Pecahan Item:',
+    itemLines || '   - Tiada item dipilih',
+    '',
+    '2. Ringkasan Keperluan:',
+    `   - Jika Guna 40'HC: ${gab40.textContent.trim()} (${gab40Meta.textContent})`,
+    `   - Jika Guna 20' Std: ${gab20.textContent.trim()} (${gab20Meta.textContent})`,
+    `   - Jumlah Kuantiti: ${totalUnits} pcs`,
+    `   - Jumlah Anggaran Berat: ${kg ? kg.toLocaleString() + ' kg' : '-'} ${kg > 0 ? `| Had Rujukan 25,000 kg: ${getWeightStatusText(kg, 25000)}` : ''}`,
+    '',
+    '3. Catatan / SOP:',
+    keFlag ? '   - SOP KE2300: Wajib guna Forklift Pipe Attachment (3.8m) dan lengkapkan borang/rekod keselamatan.' : '   - Tiada catatan khas.',
+    '',
+    'Terima kasih.'
+  ].join('\n');
+  copyEmail(txt);
 }
 
 function buildMixRowBreakdownHtml(it, qty, target) {
-  if (!it || !qty || qty <= 0) return 'Masukkan kuantiti untuk lihat pecahan ruang &amp; berat baris.';
+  if (!it || !qty || qty <= 0) return 'Masukkan kuantiti untuk lihat pecahan ruang & berat baris.';
   const cap = target === '20' ? it.c20 : it.c40;
   const capLbl = target === '20' ? "20'" : "40'";
   const ratioTxt = cap > 0 ? `${qty} / ${cap} = <strong>${Math.round((qty / cap) * 100)}%</strong> (${capLbl})` : `Kapasiti ${capLbl}: -`;
@@ -1789,7 +1916,7 @@ function recalcCampuranOnly() {
   document.getElementById('mixUnits').innerHTML = `${units} <span>pcs</span>`;
   document.getElementById('mixKg').innerHTML =
     `Berat: <strong>${kg.toLocaleString()}</strong> / ${limitKg.toLocaleString()} kg <span class="dt-load-badge ${badgeClass}">${badgeText}</span>`;
-  document.getElementById('mixSopBox').innerHTML = keFlag ? `<div class="dt-alert-sop"><strong>SOP KE2300:</strong> Wajib guna Forklift Pipe Attachment (3.8m) &amp; rekod keselamatan.</div>` : '';
+  document.getElementById('mixSopBox').innerHTML = keFlag ? `<div class="dt-alert-sop"><strong>SOP KE2300:</strong> Wajib guna Forklift Pipe Attachment (3.8m) & rekod keselamatan.</div>` : '';
   document.getElementById('mixWeightBox').innerHTML =
     kg > 0 ? buildLoadLimitAlertHtml(kg, limitKg, `${targetLabel} (Had ${limitKg.toLocaleString()} kg)`) : '';
 }
@@ -1819,7 +1946,7 @@ function renderCampuran() {
       <div class="dt-row-mix">
         <select class="dt-select" onchange="mixRows[${i}].key=this.value;recalcCampuranOnly()">${opts}</select>
         <input type="number" class="dt-input" value="${row.qty}" min="1" oninput="mixRows[${i}].qty=+this.value||0;recalcCampuranOnly()">
-        <button type="button" class="dt-btn-del" onclick="mixRows.splice(${i},1);renderCampuran()">&times;</button>
+        <button type="button" class="dt-btn-del" onclick="mixRows.splice(${i},1);renderCampuran()">×</button>
       </div>
       <div class="dt-row-meta" id="mixRowMeta_${i}">${buildMixRowBreakdownHtml(selectedItem, row.qty, target)}</div>
     </div>`;
@@ -1828,19 +1955,78 @@ function renderCampuran() {
   recalcCampuranOnly();
 }
 
-function copyMixWA() {
+function getMixReportData() {
   const list = validItems();
   const target = document.getElementById('mixTarget').value;
-  const lines = mixRows.map((row, i) => {
+  const limitKg = { '40': 25000, '20': 25000, t5: 5000, t10: 10000, tr20: 15000, tr40: 24000 }[target] || 25000;
+  const targetLabel = {
+    '40': "Kontena 40' / 40'HC",
+    '20': "Kontena 20' Std",
+    t5: 'Lori 5 Tan',
+    t10: 'Lori 10 Tan',
+    tr20: "Lori 30' / Treler 20'",
+    tr40: "Treler 40'"
+  }[target] || 'Kenderaan';
+
+  let units = 0, kg = 0, keFlag = false;
+  const rowsDetail = mixRows.map((row, i) => {
     const it = findItemByKey(list, row.key, i);
     if (!it || row.qty <= 0) return null;
+    units += row.qty;
     const cap = target === '20' ? it.c20 : it.c40;
-    const p = cap > 0 ? `${Math.round((row.qty / cap) * 100)}%` : '-';
+    const pctRow = cap > 0 ? Math.round((row.qty / cap) * 100) : null;
+    const rowKg = it.gw ? Math.round(row.qty * it.gw) : null;
+    if (rowKg !== null) kg += rowKg;
+    if (`${it.article} ${it.code}`.toUpperCase().includes('KE2300')) keFlag = true;
+    return { it, qty: row.qty, cap, pctRow, rowKg };
+  }).filter(Boolean);
+
+  return { targetLabel, limitKg, units, kg, keFlag, rowsDetail };
+}
+
+function copyMixWA() {
+  const { targetLabel, limitKg, units, kg, keFlag, rowsDetail } = getMixReportData();
+  const lines = rowsDetail.map(({ it, qty, cap, pctRow, rowKg }) => {
+    const pTxt = pctRow !== null ? `${pctRow}%` : '-';
     const sz = it.size ? ` [${it.size}]` : '';
-    const w = it.gw ? `, ${Math.round(row.qty * it.gw).toLocaleString()} kg` : '';
-    return `• ${it.code || it.article}${sz}: ${row.qty} unit (${row.qty}/${cap || '-'} = ${p}${w})`;
-  }).filter(Boolean).join('\n');
-  copyWA(`*Muatan Campuran (Desktop V1.15)*\n${lines}\nRuang: *${mixPct.textContent.trim()}*\nUnit: *${mixUnits.textContent.trim()}* (${mixKg.textContent.trim()})`);
+    const w = rowKg !== null ? `, ${rowKg.toLocaleString()} kg` : '';
+    return `• ${it.code || it.article}${sz}: ${qty} unit (${qty}/${cap || '-'} = ${pTxt}${w})`;
+  }).join('\n');
+  const sopLine = keFlag ? '\n*SOP KE2300:* Wajib guna Forklift Pipe Attachment (3.8m) & rekod keselamatan.' : '';
+  copyWA(`*RINGKASAN MUATAN CAMPURAN (DESKTOP V1.16)*\nSasaran: *${targetLabel}* (Had ${limitKg.toLocaleString()} kg)\n${lines}\nRuang Digunakan: *${mixPct.textContent.trim()}* (${mixSpace.textContent})\nJumlah Unit: *${units} pcs*\nBerat: *${kg.toLocaleString()} / ${limitKg.toLocaleString()} kg* (${getWeightStatusText(kg, limitKg)})${sopLine}`);
+}
+
+function copyMixEmail() {
+  const { targetLabel, limitKg, units, kg, keFlag, rowsDetail } = getMixReportData();
+  const itemLines = rowsDetail.map(({ it, qty, cap, pctRow, rowKg }) => {
+    const rTxt = pctRow !== null ? `${pctRow}% (${qty}/${cap})` : '-';
+    const kgTxt = rowKg !== null ? `${rowKg.toLocaleString()} kg` : '-';
+    return `   - ${it.code || it.article} (${it.size || '-'}): ${qty} unit | Ruang: ${rTxt} | Angg. Berat: ${kgTxt}`;
+  }).join('\n');
+
+  const txt = [
+    `Subjek: Ringkasan Muatan Campuran — ${targetLabel}`,
+    '',
+    'Salam sejahtera,',
+    '',
+    'Berikut ialah ringkasan muatan campuran daripada Logistics Toolbox Desktop:',
+    `- Sasaran Kenderaan / Kontena: ${targetLabel} (Had Berat: ${limitKg.toLocaleString()} kg)`,
+    '',
+    '1. Pecahan Item:',
+    itemLines || '   - Tiada item dipilih',
+    '',
+    '2. Status Keseluruhan:',
+    `   - Ruang Digunakan: ${mixPct.textContent.trim()} (${mixSpace.textContent})`,
+    `   - Jumlah Kuantiti: ${units} pcs`,
+    `   - Jumlah Anggaran Berat: ${kg.toLocaleString()} / ${limitKg.toLocaleString()} kg`,
+    `   - Status Had Muatan: ${getWeightStatusText(kg, limitKg)}`,
+    '',
+    '3. Catatan / SOP:',
+    keFlag ? '   - SOP KE2300: Wajib guna Forklift Pipe Attachment (3.8m) dan lengkapkan rekod keselamatan.' : '   - Tiada catatan khas.',
+    '',
+    'Terima kasih.'
+  ].join('\n');
+  copyEmail(txt);
 }
 
 function populateSelects() {
