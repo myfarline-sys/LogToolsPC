@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Logistics Toolbox Desktop V1.4 — Logistics Senawang</title>
+  <title>Logistics Toolbox Desktop V1.5 — Logistics Senawang</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
@@ -483,7 +483,7 @@
 <header class="dt-topbar">
   <div class="dt-brand">
     <h1>&#x1F4E6; Logistics Toolbox Desktop</h1>
-    <span class="dt-badge">V1.4</span>
+    <span class="dt-badge">V1.5</span>
     <span class="dt-pill" id="dtCountPill">0 REKOD</span>
   </div>
   <div class="dt-sync-area">
@@ -927,12 +927,30 @@ function parseUpcomingSaRows(sheetName, rows) {
   const hIdx = findHeaderIdx(rows, 15);
   const headers = hIdx >= 0 && rows[hIdx] ? rows[hIdx].map(normH) : [];
 
-  const idxGrade = headers.findIndex(h => h.includes('grade') || h === 'article' || h.includes('category') || h.includes('item'));
-  const idxSize = headers.findIndex(h => h === 'size' || h.includes('saiz') || h.includes('length') || h.includes('width') || h.includes('dimensi'));
-  const idxGw = headers.findIndex(h => h.includes('gw40') || h.includes('gw') || h.includes('weight') || h.includes('berat'));
+  const idxGrade = headers.findIndex(
+    h => h.includes('grade') || h === 'article' || h.includes('category') || h.includes('item')
+  );
+  const idxSize = headers.findIndex(
+    h => h === 'size' || h.includes('saiz') || h.includes('length') || h.includes('width') || h.includes('dimensi')
+  );
+
+  // Prioritaskan header "Berat 1 Roll" / "1 roll" / "net", dan hindari "gw40"
+  let idxGw = headers.findIndex(
+    h =>
+      h.includes('berat 1 roll') ||
+      h.includes('1 roll') ||
+      (h.includes('berat') && h.includes('roll')) ||
+      h.includes('net')
+  );
+  if (idxGw === -1) {
+    idxGw = headers.findIndex(h => (h === 'gw' || h.includes('gw')) && !h.includes('40') && !h.includes('20'));
+  }
+
   const idx20 = headers.findIndex(h => h.includes('roll (20') || h.includes("20'") || h.includes('20ft'));
   const idx40 = headers.findIndex(h => h.includes('roll (40') || h.includes("40'") || h.includes('40ft') || h.includes('40hc'));
-  const idxUpd = headers.findIndex(h => h === 'update' || h === 'tarikh' || h === 'date' || h.includes('eta') || h.includes('loading'));
+  const idxUpd = headers.findIndex(
+    h => h === 'update' || h === 'tarikh' || h === 'date' || h.includes('eta') || h.includes('loading')
+  );
 
   const startRow = hIdx >= 0 ? hIdx + 1 : 1;
   const out = [];
@@ -941,7 +959,6 @@ function parseUpcomingSaRows(sheetName, rows) {
     const r = rows[i];
     if (!r || r.every(c => !str(c))) continue;
 
-    // Cari nilai Grade / tajuk baris walaupun tiada Item Code
     let grade = idxGrade !== -1 ? str(r[idxGrade]) : '';
     if (!grade) {
       grade = r.map(str).find(v => v && num(v) === null) || str(r[0]);
@@ -958,18 +975,21 @@ function parseUpcomingSaRows(sheetName, rows) {
     ) continue;
 
     const sizeVal = idxSize !== -1 ? str(r[idxSize]) : '';
-    const gwVal = idxGw !== -1 ? num(r[idxGw]) : null;
+
+    // Ambil nilai dari Kolom M (r[12]) terlebih dahulu, lalu fallback ke header yang terdeteksi
+    const colMWal = r.length > 12 ? num(r[12]) : null;
+    const gwVal = colMWal !== null ? colMWal : (idxGw !== -1 ? num(r[idxGw]) : null);
+
     const c20Val = idx20 !== -1 ? num(r[idx20]) : null;
     const c40Val = idx40 !== -1 ? num(r[idx40]) : null;
     const updVal = idxUpd !== -1 ? (str(r[idxUpd]) || '-') : '-';
 
-    // Langkau baris hiasan/nota jika tiada langsung angka kapasiti atau berat
     if (gwVal === null && c20Val === null && c40Val === null && !sizeVal) continue;
 
     out.push({
       sheet: sheetName,
       article: grade,
-      code: grade, // Tiada Item Code di Upcoming SA — guna Grade sebagai rujukan kod
+      code: grade,
       size: sizeVal,
       gw: gwVal,
       c20: c20Val,
@@ -980,6 +1000,7 @@ function parseUpcomingSaRows(sheetName, rows) {
 
   return out;
 }
+  
 function parseRowsBySheet(sheetName, rows) {
   if (!Array.isArray(rows) || rows.length < 2) return;
   const sLow = normH(sheetName);
