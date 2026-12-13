@@ -1503,7 +1503,7 @@
             <div style="margin-bottom:10px;">
               <label>Mod Susunan Auto (+ Tambah & Auto-Isi)</label>
               <select id="drawAutoMode" class="dt-select" onchange="onDrawAutoModeChange()">
-                <option value="grid">Susunan Seperti Gambar (Grid Sejajar)</option>
+                <option value="grid">Grid Sejajar</option>
                 <option value="staggered">Selang-Seli (Staggered)</option>
               </select>
             </div>
@@ -3157,7 +3157,7 @@ function getDrawAutoMode() {
 function onDrawAutoModeChange() {
   const mode = getDrawAutoMode();
   toast(mode === 'grid'
-    ? 'Mod: Susunan Seperti Gambar (Grid Sejajar)'
+    ? 'Mod: Grid Sejajar'
     : 'Mod: Selang-Seli (Staggered)');
 }
 
