@@ -1504,7 +1504,7 @@
               <label>Mod Susunan Auto (+ Tambah & Auto-Isi)</label>
               <select id="drawAutoMode" class="dt-select" onchange="onDrawAutoModeChange()">
                 <option value="grid">Grid Sejajar</option>
-                <option value="staggered">Selang-Seli (Staggered)</option>
+                <option value="staggered">Selang-Seli</option>
               </select>
             </div>
 
@@ -3158,7 +3158,7 @@ function onDrawAutoModeChange() {
   const mode = getDrawAutoMode();
   toast(mode === 'grid'
     ? 'Mod: Grid Sejajar'
-    : 'Mod: Selang-Seli (Staggered)');
+    : 'Mod: Selang-Seli');
 }
 
 function getEffectiveRadii(s) {
