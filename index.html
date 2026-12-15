@@ -156,6 +156,27 @@
       font-weight: 800;
     }
 
+    .dt-side-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 6px;
+      padding: 2px 8px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #fde68a;
+      background: rgba(229, 154, 60, 0.14);
+      border: 1px solid rgba(229, 154, 60, 0.42);
+      border-radius: 999px;
+      text-decoration: none;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .dt-side-chip:hover {
+      background: rgba(229, 154, 60, 0.26);
+      color: #ffffff;
+    }
+
     .dt-side-title {
       font-size: 10.5px;
       font-weight: 800;
@@ -1156,7 +1177,8 @@
       <button type="button" class="dt-nav" id="nav-lukisan" onclick="switchTab('lukisan')"><span>🎨 Lukisan Susunan</span><span class="dt-kbd">7</span></button>
       <div class="dt-side-footer">
         <div><strong>© myfarline · Since 2026</strong></div>
-        <div style="font-size:10px;color:#64748b;margin-top:2px;">Logistics Senawang • Loading Capacity V3.0</div>
+        <div><a class="dt-side-chip" href="https://myfarline-sys.github.io/LaguLogPC/" target="_blank" rel="noopener noreferrer">🎵 LaguLogPC ↗</a></div>
+        <div style="font-size:10px;color:#64748b;margin-top:4px;">Logistics Senawang • Loading Capacity V3.0</div>
       </div>
     </div>
   </aside>
@@ -1489,7 +1511,7 @@
               <div>
                 <label>Bentuk Lakaran Item</label>
                 <select id="drawShapeType" class="dt-select" onchange="onDrawShapeTypeChange()">
-                  <option value="sketch">Lakaran Kemek / Bantal</option>
+                  <option value="sketch">Lakaran Kemek / Bantal (Seperti Gambar)</option>
                   <option value="oval">Lonjong / Elips (W × H)</option>
                   <option value="circle">Bulatan Penuh (Diameter Ø)</option>
                 </select>
@@ -4012,7 +4034,6 @@ function renderPackCanvas() {
     ctx.restore();
   });
 
-  // Garis putus-putus had ketinggian mata pisau + label sisi kiri (seperti lakaran 2.30 m)
   const knifeY = boxY + boxH - metrics.knifeH * scale;
   ctx.save();
   ctx.strokeStyle = '#ef4444';
