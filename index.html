@@ -3102,13 +3102,21 @@ function renderCatalogSheetSummary(catalog, activeSheet) {
   ];
 
   sumEl.innerHTML = cards.map(c =>
-    `<button type="button" class="dt-sum-card ${activeSheet === c.key ? 'active' : ''}" onclick="selectCatalogSheetCard(${esc(JSON.stringify(c.key))})">
+    `<button type="button" class="dt-sum-card ${activeSheet === c.key ? 'active' : ''}" data-sheet="${esc(c.key)}">
       <div class="dt-sum-name">${esc(c.label)}</div>
       <div class="dt-sum-num">${c.count}</div>
     </button>`
   ).join('');
-}
 
+  sumEl.querySelectorAll('.dt-sum-card').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const sheetVal = btn.getAttribute('data-sheet') || 'ALL';
+      const sel = document.getElementById('catSheet');
+      if (sel) sel.value = sheetVal;
+      renderCatalog();
+    });
+  });
+}
 function sendCatalogItemToMix(encodedKey) {
   const key = decodeURIComponent(encodedKey);
   if (!key) return;
