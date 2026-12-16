@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0a2540">
   <link rel="manifest" href="manifest.json">
-  <title>Logistics Toolbox Desktop V1.34 — Logistics Senawang</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <title>Logistics Toolbox Desktop V1.37 — Logistics Senawang</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
@@ -25,6 +26,9 @@
 
     body {
       margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
@@ -121,9 +125,9 @@
     }
 
     .dt-layout {
+      flex: 1;
       display: grid;
       grid-template-columns: 235px minmax(0, 1fr);
-      min-height: calc(100vh - 60px);
     }
 
     .dt-sidebar {
@@ -131,12 +135,15 @@
       color: #cbd5e1;
       padding: 14px 10px;
       border-right: 1px solid #1e293b;
+      display: flex;
+      flex-direction: column;
     }
 
     .dt-sidebar-sticky {
       position: sticky;
-      top: 74px;
-      min-height: calc(100vh - 88px);
+      top: 70px;
+      flex: 1;
+      max-height: calc(100vh - 86px);
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -454,6 +461,15 @@
     }
 
     .dt-btn-prob:hover { background: #fbbf24; }
+
+    .dt-btn-prob.running {
+      background: #ef4444;
+      color: #ffffff;
+    }
+
+    .dt-btn-prob.running:hover {
+      background: #dc2626;
+    }
 
     .dt-btn-apply {
       width: 100%;
@@ -1138,7 +1154,8 @@
       .dt-layout, .dt-split { grid-template-columns: 1fr; }
       .dt-sidebar-sticky {
         position: static;
-        min-height: auto;
+        flex: none;
+        max-height: none;
       }
       .dt-kbd { display: none; }
     }
@@ -1149,7 +1166,7 @@
 <header class="dt-topbar">
   <div class="dt-brand">
     <h1>📦 Logistics Toolbox Desktop</h1>
-    <span class="dt-badge">V1.34</span>
+    <span class="dt-badge">V1.37</span>
     <span class="dt-pill" id="dtCountPill">0 REKOD</span>
   </div>
   <div class="dt-sync-area">
@@ -1449,22 +1466,11 @@
         <div class="dt-sheet-summary" id="catSheetSummary"></div>
         <div class="dt-grid-3">
           <div class="dt-search-bar" style="margin-bottom:0;">
-            <input type="text" id="catSearch" class="dt-input" placeholder="Cari kod, artikel, saiz..." oninput="renderCatalog()">
+            <input type="text" id="catSearch" class="dt-input" placeholder="Cari kod, artikel, saiz, tarikh..." oninput="renderCatalog()">
             <button type="button" class="dt-btn-reset" onclick="resetCatalogFilters()">Reset</button>
           </div>
           <select id="catSheet" class="dt-select" onchange="renderCatalog()">
             <option value="ALL">Semua Helaian</option>
-            <option value="MANUAL">Rekod Manual</option>
-            <option value="Rekod App">Rekod App</option>
-            <option value="Upcoming SA">Upcoming SA</option>
-            <option value="Article Out">Article Out</option>
-            <option value="Fab (Internal)">Fab (Internal)</option>
-            <option value="SA (Internal)">SA (Internal)</option>
-            <option value="NW (Internal)">NW (Internal)</option>
-            <option value="Woven (Internal)">Woven (Internal)</option>
-            <option value="Bentoliner (Internal)">Bentoliner (Internal)</option>
-            <option value="SC">SC</option>
-            <option value="Enquiry">Enquiry</option>
           </select>
           <select id="catArt" class="dt-select" onchange="renderCatalog()"><option value="">Semua Article</option></select>
         </div>
@@ -1484,7 +1490,7 @@
       </div>
     </section>
 
-    <!-- 7. LUKISAN SUSUNAN (V1.34: GARIS HAD TINGGI MATA PISAU + BERAT GW + SIMULASI HIBRID) -->
+    <!-- 7. LUKISAN SUSUNAN (V1.37: SIMULASI ASYNC TAK-SEKAT + GARIS MATA PISAU + BERAT GW) -->
     <section id="page-lukisan" class="dt-page">
       <div class="dt-split">
         <div class="dt-stack">
@@ -1586,7 +1592,7 @@
               <button type="button" class="dt-btn-add" onclick="autoFillStaggered()">⚡ Auto-Isi</button>
             </div>
 
-            <!-- SIMULASI KEBARANGKALIAN HIBRID & GELONSOR RAPAT -->
+            <!-- SIMULASI KEBARANGKALIAN HIBRID & GELONSOR RAPAT (MOD ASYNC) -->
             <div class="dt-prob-panel">
               <div class="dt-prob-head">
                 <span class="dt-prob-title">🎲 Simulasi Kebarangkalian & Putaran</span>
@@ -1625,7 +1631,7 @@
               </div>
 
               <div class="dt-grid-2" style="margin-bottom:0;">
-                <button type="button" class="dt-btn-prob" onclick="runDrawProbabilitySim()">🎯 Kira Kebarangkalian</button>
+                <button type="button" class="dt-btn-prob" id="btnRunProb" onclick="runDrawProbabilitySim()">🎯 Kira Kebarangkalian</button>
                 <button type="button" class="dt-btn-apply" id="btnApplyBestSim" disabled onclick="applyBestSimLayout()">✨ Terap Susunan Terbaik</button>
               </div>
 
@@ -1657,10 +1663,10 @@
 
             <div class="dt-logic-box">
               <strong>Cara Guna Kanvas Lakaran:</strong><br>
-- <strong>Seret (Drag):</strong> Klik & tarik mana-mana item untuk ubah susunan secara manual.<br>
-- <strong>Had Tinggi Mata Pisau:</strong> Heret garis merah putus-putus (<code>2.30 m</code>) ke atas/bawah (<code>Shift</code> = langkah 0.01m) atau ubah kotak input.<br>
-- <strong>Pusing Terus pada Item:</strong> Heret titik pemegang kuning (<code>↻</code>) pada item terpilih, atau <strong>skrol roda tetikus</strong> di atas item (<code>Shift + Scroll</code> = langkah 15°).<br>
-- <strong>Padam 1 Unit:</strong> Klik kanan (<em>Right-Click</em>) atau <em>Double-Click</em> pada item untuk padam.
+              • <strong>Seret (Drag):</strong> Klik & tarik mana-mana item untuk ubah susunan secara manual.<br>
+              • <strong>Had Tinggi Mata Pisau:</strong> Heret garis merah putus-putus (<code>2.30 m</code>) ke atas/bawah (<code>Shift</code> = langkah 0.01m) atau ubah kotak input.<br>
+              • <strong>Pusing Terus pada Item:</strong> Heret titik pemegang kuning (<code>↻</code>) pada item terpilih, atau <strong>skrol roda tetikus</strong> di atas item (<code>Shift + Scroll</code> = langkah 15°).<br>
+              • <strong>Padam 1 Unit:</strong> Klik kanan (<em>Right-Click</em>) atau <em>Double-Click</em> pada item untuk padam.
             </div>
           </div>
 
@@ -1693,7 +1699,7 @@
 
         <div class="dt-card">
           <div class="dt-card-head">
-            <h2 class="dt-card-title">3. Kanvas Lukisan Keratan Kontena (2.28m × 2.59m)</h2>
+            <h2 class="dt-card-title" id="drawCanvasTitle">3. Kanvas Lukisan Keratan Kontena (2.28m × 2.59m)</h2>
             <div class="dt-report-actions">
               <button type="button" class="dt-tool-btn" id="btnSnapToggle" onclick="toggleDrawSnap()">🧲 Magnet: ON</button>
               <button type="button" class="dt-tool-btn" onclick="undoLastShape()">↩ Undo</button>
@@ -1810,24 +1816,85 @@ let isSyncBusy = false;
 
 const num = v => { const m = String(v ?? '').replace(/,/g, '').match(/-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : null; };
 const str = v => (v === null || v === undefined) ? '' : String(v).trim();
-const esc = s => String(s ?? '')
-  .replace(/&/g, '&')
-  .replace(/</g, '<')
-  .replace(/>/g, '>')
-  .replace(/"/g, '"');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
+  '&': '&' + 'amp;',
+  '<': '&' + 'lt;',
+  '>': '&' + 'gt;',
+  '"': '&' + 'quot;',
+  "'": '&' + '#39;'
+}[c]));
 const normH = v => str(v).toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim();
 const getApi = () => (localStorage.getItem(K_API) ?? DEFAULT_API).trim();
 
-function registerPwaWorker() {
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    });
+function safeParse(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return parsed ?? fallback;
+  } catch (e) {
+    return fallback;
   }
+}
+
+function registerPwaWorker() {
+  if (!('serviceWorker' in navigator)) return;
+
+  let hadController = Boolean(navigator.serviceWorker.controller);
+  let isRefreshing = false;
+
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) {
+      hadController = true;
+      return;
+    }
+    if (isRefreshing) return;
+    isRefreshing = true;
+
+    if (typeof toast === 'function') {
+      toast('Versi baharu dikesan — memuat semula aplikasi...');
+    }
+    setTimeout(() => window.location.reload(), 600);
+  });
+
+  window.addEventListener('load', async () => {
+    try {
+      const reg = await navigator.serviceWorker.register('./sw.js', {
+        updateViaCache: 'none'
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          reg.update().catch(() => {});
+        }
+      });
+    } catch (e) {}
+  });
 }
 
 function getTodayFormatted() {
   const d = new Date();
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  return `${dd}/${mm}/${yyyy}`;
+}
+
+function formatSheetDate(val) {
+  const s = str(val);
+  if (!s || s === '-') return '-';
+
+  const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/);
+  if (!isoMatch) return s;
+
+  if (!s.includes('T')) {
+    return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
+  }
+
+  const d = new Date(s);
+  if (Number.isNaN(d.getTime())) {
+    return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
+  }
   const dd = String(d.getDate()).padStart(2, '0');
   const mm = String(d.getMonth() + 1).padStart(2, '0');
   const yyyy = d.getFullYear();
@@ -1944,12 +2011,6 @@ function resetCatalogFilters() {
   toast('Penapis katalog direset.');
 }
 
-function selectCatalogSheetCard(sheetVal) {
-  const sel = document.getElementById('catSheet');
-  if (sel) sel.value = sheetVal;
-  renderCatalog();
-}
-
 function buildLoadLimitAlertHtml(currentKg, limitKg, labelName = 'Muatan') {
   if (!currentKg || currentKg <= 0 || !limitKg || limitKg <= 0) return '';
   const ratioPct = Math.round((currentKg / limitKg) * 100);
@@ -2022,11 +2083,11 @@ function allCatalog() {
 }
 
 function loadCache() {
-  catData = JSON.parse(localStorage.getItem(K_CAT) || '[]');
-  fabData = JSON.parse(localStorage.getItem(K_FAB) || 'null') || SEED_FAB;
-  aoData = JSON.parse(localStorage.getItem(K_AO) || '[]');
-  lkData = JSON.parse(localStorage.getItem(K_LK) || 'null') || SEED_LK;
-  manData = JSON.parse(localStorage.getItem(K_MAN) || '[]');
+  catData = safeParse(K_CAT, []);
+  fabData = safeParse(K_FAB, null) || SEED_FAB;
+  aoData = safeParse(K_AO, []);
+  lkData = safeParse(K_LK, null) || SEED_LK;
+  manData = safeParse(K_MAN, []);
   const ls = localStorage.getItem(K_SYNC);
   if (ls) document.getElementById('dtLastSync').textContent = 'Sync terakhir: ' + new Date(ls).toLocaleString('ms-MY');
   updatePill();
@@ -2525,18 +2586,30 @@ function calcEstimator() {
 }
 
 function copyEstimatorWA() {
-  const L = inL.value, W = inW.value, H = inH.value;
-  const gw = num(inGW.value);
+  const L = document.getElementById('inL').value;
+  const W = document.getElementById('inW').value;
+  const H = document.getElementById('inH').value;
+  const gw = num(document.getElementById('inGW').value);
+  const res40El = document.getElementById('res40');
+  const res40SubEl = document.getElementById('res40Sub');
+  const res20El = document.getElementById('res20');
+  const res20SubEl = document.getElementById('res20Sub');
   const modeTxt = document.getElementById('dtMatchBadge').textContent.trim();
-  const wLine = gw ? `\nAngg. Berat 40'HC: *${(num(res40.textContent) * gw).toLocaleString()} kg*` : '';
-  copyWA(`*RINGKASAN ANGGARAN SAIZ (DESKTOP V1.34)*\nDimensi: *${L}m x ${W}m x ${H}m* (${modeTxt})\n40'HC: *${res40.textContent.trim()}* (${res40Sub.textContent})\n20': *${res20.textContent.trim()}* (${res20Sub.textContent})${wLine}`);
+  const wLine = gw ? `\nAngg. Berat 40'HC: *${((num(res40El.textContent) || 0) * gw).toLocaleString()} kg*` : '';
+  copyWA(`*RINGKASAN ANGGARAN SAIZ (DESKTOP V1.37)*\nDimensi: *${L}m x ${W}m x ${H}m* (${modeTxt})\n40'HC: *${res40El.textContent.trim()}* (${res40SubEl.textContent})\n20': *${res20El.textContent.trim()}* (${res20SubEl.textContent})${wLine}`);
 }
 
 function copyEstimatorEmail() {
-  const L = inL.value, W = inW.value, H = inH.value;
-  const gw = num(inGW.value);
-  const c40Num = num(res40.textContent) || 0;
-  const c20Num = num(res20.textContent) || 0;
+  const L = document.getElementById('inL').value;
+  const W = document.getElementById('inW').value;
+  const H = document.getElementById('inH').value;
+  const gw = num(document.getElementById('inGW').value);
+  const res40El = document.getElementById('res40');
+  const res40SubEl = document.getElementById('res40Sub');
+  const res20El = document.getElementById('res20');
+  const res20SubEl = document.getElementById('res20Sub');
+  const c40Num = num(res40El.textContent) || 0;
+  const c20Num = num(res20El.textContent) || 0;
   const w40 = gw ? Math.round(c40Num * gw) : 0;
   const w20 = gw ? Math.round(c20Num * gw) : 0;
   const modeTxt = document.getElementById('dtMatchBadge').textContent.trim();
@@ -2549,8 +2622,8 @@ function copyEstimatorEmail() {
     'Berikut ialah ringkasan anggaran muatan kontena daripada Logistics Toolbox Desktop:',
     `- Dimensi Barangan: ${L}m (L) x ${W}m (W) x ${H}m (H)`,
     `- Rujukan / Mod Kiraan: ${modeTxt}`,
-    `- Anggaran 40'HC: ${c40Num} pcs (${res40Sub.textContent})${w40 ? ` | Status Had 25,000 kg: ${getWeightStatusText(w40, 25000)}` : ''}`,
-    `- Anggaran 20' Std: ${c20Num} pcs (${res20Sub.textContent})${w20 ? ` | Status Had 25,000 kg: ${getWeightStatusText(w20, 25000)}` : ''}`,
+    `- Anggaran 40'HC: ${c40Num} pcs (${res40SubEl.textContent})${w40 ? ` | Status Had 25,000 kg: ${getWeightStatusText(w40, 25000)}` : ''}`,
+    `- Anggaran 20' Std: ${c20Num} pcs (${res20SubEl.textContent})${w20 ? ` | Status Had 25,000 kg: ${getWeightStatusText(w20, 25000)}` : ''}`,
     '',
     'Terima kasih.'
   ].join('\n');
@@ -2690,6 +2763,9 @@ function getGabReportData() {
 
 function copyGabWA() {
   const { kg, keFlag, rowsDetail } = getGabReportData();
+  const gab40El = document.getElementById('gab40');
+  const gab40MetaEl = document.getElementById('gab40Meta');
+  const gab20El = document.getElementById('gab20');
   const lines = rowsDetail.map(({ it, qty, r40, rowKg }) => {
     const rTxt = r40 !== null ? `${r40.toFixed(2)} (40')` : '-';
     const sz = it.size ? ` [${it.size}]` : '';
@@ -2698,11 +2774,15 @@ function copyGabWA() {
   }).join('\n');
   const sopLine = keFlag ? '\n*SOP KE2300:* Wajib guna Forklift Pipe Attachment (3.8m) & rekod keselamatan.' : '';
   const wStatus = kg > 0 ? `\nStatus Had (25,000 kg): *${getWeightStatusText(kg, 25000)}*` : '';
-  copyWA(`*RINGKASAN KEPERLUAN KONTENA (DESKTOP V1.34)*\n${lines}\n40'HC: *${gab40.textContent.trim()}* (${gab40Meta.textContent})\n20': *${gab20.textContent.trim()}*${wStatus}${sopLine}`);
+  copyWA(`*RINGKASAN KEPERLUAN KONTENA (DESKTOP V1.37)*\n${lines}\n40'HC: *${gab40El.textContent.trim()}* (${gab40MetaEl.textContent})\n20': *${gab20El.textContent.trim()}*${wStatus}${sopLine}`);
 }
 
 function copyGabEmail() {
   const { kg, totalUnits, keFlag, rowsDetail } = getGabReportData();
+  const gab40El = document.getElementById('gab40');
+  const gab40MetaEl = document.getElementById('gab40Meta');
+  const gab20El = document.getElementById('gab20');
+  const gab20MetaEl = document.getElementById('gab20Meta');
   const itemLines = rowsDetail.map(({ it, qty, r40, r20, rowKg }) => {
     const c40Txt = r40 !== null ? `${r40.toFixed(2)} (40')` : '-';
     const c20Txt = r20 !== null ? `${r20.toFixed(2)} (20')` : '-';
@@ -2721,8 +2801,8 @@ function copyGabEmail() {
     itemLines || '   - Tiada item dipilih',
     '',
     '2. Ringkasan Keperluan:',
-    `   - Jika Guna 40'HC: ${gab40.textContent.trim()} (${gab40Meta.textContent})`,
-    `   - Jika Guna 20' Std: ${gab20.textContent.trim()} (${gab20Meta.textContent})`,
+    `   - Jika Guna 40'HC: ${gab40El.textContent.trim()} (${gab40MetaEl.textContent})`,
+    `   - Jika Guna 20' Std: ${gab20El.textContent.trim()} (${gab20MetaEl.textContent})`,
     `   - Jumlah Kuantiti: ${totalUnits} pcs`,
     `   - Jumlah Anggaran Berat: ${kg ? kg.toLocaleString() + ' kg' : '-'} ${kg > 0 ? `| Had Rujukan 25,000 kg: ${getWeightStatusText(kg, 25000)}` : ''}`,
     '',
@@ -2737,7 +2817,8 @@ function copyGabEmail() {
 function buildMixRowBreakdownHtml(it, qty, target) {
   if (!it || !qty || qty <= 0) return 'Masukkan kuantiti untuk lihat pecahan ruang & berat baris.';
   const cap = target === '20' ? it.c20 : it.c40;
-  const capLbl = target === '20' ? "20'" : "40'";
+  const isLorry = target !== '40' && target !== '20';
+  const capLbl = target === '20' ? "20'" : (isLorry ? "Ruj. 40'HC" : "40'");
   const ratioTxt = cap > 0 ? `${qty} / ${cap} = <strong>${Math.round((qty / cap) * 100)}%</strong> (${capLbl})` : `Kapasiti ${capLbl}: -`;
   const rowKg = it.gw ? ` • Angg. Berat: <strong>${Math.round(qty * it.gw).toLocaleString()} kg</strong>` : ' • Angg. Berat: -';
   const szTxt = it.size ? ` • Saiz: <strong>${esc(it.size)}</strong>` : '';
@@ -2749,6 +2830,7 @@ function renderMixSegmentedBar(limitKg, totalKg) {
   if (!el) return;
   const list = validItems();
   const target = document.getElementById('mixTarget').value;
+  const isLorryTarget = target !== '40' && target !== '20';
 
   let segmentsHtml = '';
   let usedPct = 0;
@@ -2771,7 +2853,7 @@ function renderMixSegmentedBar(limitKg, totalKg) {
 
   el.innerHTML = `<div class="dt-meter-wrap">
     <div class="dt-meter-head">
-      <span>Agihan Ruang Mengikut Item</span>
+      <span>Agihan Ruang Mengikut Item${isLorryTarget ? " (Ruj. 40'HC)" : ''}</span>
       <span>${Math.round(usedPct)}% Digunakan</span>
     </div>
     <div class="dt-seg-bar">${segmentsHtml || '<div style="padding:3px 8px;font-size:11px;color:#64748b;">Tiada item aktif</div>'}</div>
@@ -2789,6 +2871,7 @@ function renderMixSegmentedBar(limitKg, totalKg) {
 function recalcCampuranOnly() {
   const list = validItems();
   const target = document.getElementById('mixTarget').value;
+  const isLorryTarget = target !== '40' && target !== '20';
   const limitKg = { '40': 25000, '20': 25000, t5: 5000, t10: 10000, tr20: 15000, tr40: 24000 }[target] || 25000;
   const targetLabel = {
     '40': "Kontena 40' / 40'HC",
@@ -2822,7 +2905,7 @@ function recalcCampuranOnly() {
   const badgeText = kg > limitKg ? `MELEBIHI HAD (${pctKg}%)` : (pctKg >= 85 ? `HAMPIR HAD (${pctKg}%)` : `SELAMAT (${pctKg}%)`);
 
   document.getElementById('mixPct').textContent = `${pct}%`;
-  document.getElementById('mixSpace').textContent = `Baki Ruang: ${Math.max(0, 100 - pct)}%`;
+  document.getElementById('mixSpace').textContent = `Baki Ruang${isLorryTarget ? " (Ruj. 40'HC)" : ''}: ${Math.max(0, 100 - pct)}%`;
   document.getElementById('mixUnits').innerHTML = `${units} <span>pcs</span>`;
   document.getElementById('mixKg').innerHTML =
     `Berat: <strong>${kg.toLocaleString()}</strong> / ${limitKg.toLocaleString()} kg <span class="dt-load-badge ${badgeClass}">${badgeText}</span>`;
@@ -2904,6 +2987,8 @@ function getMixReportData() {
 
 function copyMixWA() {
   const { targetLabel, limitKg, units, kg, keFlag, rowsDetail } = getMixReportData();
+  const mixPctEl = document.getElementById('mixPct');
+  const mixSpaceEl = document.getElementById('mixSpace');
   const lines = rowsDetail.map(({ it, qty, cap, pctRow, rowKg }) => {
     const pTxt = pctRow !== null ? `${pctRow}%` : '-';
     const sz = it.size ? ` [${it.size}]` : '';
@@ -2911,11 +2996,13 @@ function copyMixWA() {
     return `• ${it.code || it.article}${sz}: ${qty} unit (${qty}/${cap || '-'} = ${pTxt}${w})`;
   }).join('\n');
   const sopLine = keFlag ? '\n*SOP KE2300:* Wajib guna Forklift Pipe Attachment (3.8m) & rekod keselamatan.' : '';
-  copyWA(`*RINGKASAN MUATAN CAMPURAN (DESKTOP V1.34)*\nSasaran: *${targetLabel}* (Had ${limitKg.toLocaleString()} kg)\n${lines}\nRuang Digunakan: *${mixPct.textContent.trim()}* (${mixSpace.textContent})\nJumlah Unit: *${units} pcs*\nBerat: *${kg.toLocaleString()} / ${limitKg.toLocaleString()} kg* (${getWeightStatusText(kg, limitKg)})${sopLine}`);
+  copyWA(`*RINGKASAN MUATAN CAMPURAN (DESKTOP V1.37)*\nSasaran: *${targetLabel}* (Had ${limitKg.toLocaleString()} kg)\n${lines}\nRuang Digunakan: *${mixPctEl.textContent.trim()}* (${mixSpaceEl.textContent})\nJumlah Unit: *${units} pcs*\nBerat: *${kg.toLocaleString()} / ${limitKg.toLocaleString()} kg* (${getWeightStatusText(kg, limitKg)})${sopLine}`);
 }
 
 function copyMixEmail() {
   const { targetLabel, limitKg, units, kg, keFlag, rowsDetail } = getMixReportData();
+  const mixPctEl = document.getElementById('mixPct');
+  const mixSpaceEl = document.getElementById('mixSpace');
   const itemLines = rowsDetail.map(({ it, qty, cap, pctRow, rowKg }) => {
     const rTxt = pctRow !== null ? `${pctRow}% (${qty}/${cap})` : '-';
     const kgTxt = rowKg !== null ? `${rowKg.toLocaleString()} kg` : '-';
@@ -2934,7 +3021,7 @@ function copyMixEmail() {
     itemLines || '   - Tiada item dipilih',
     '',
     '2. Status Keseluruhan:',
-    `   - Ruang Digunakan: ${mixPct.textContent.trim()} (${mixSpace.textContent})`,
+    `   - Ruang Digunakan: ${mixPctEl.textContent.trim()} (${mixSpaceEl.textContent})`,
     `   - Jumlah Kuantiti: ${units} pcs`,
     `   - Jumlah Anggaran Berat: ${kg.toLocaleString()} / ${limitKg.toLocaleString()} kg`,
     `   - Status Had Muatan: ${getWeightStatusText(kg, limitKg)}`,
@@ -2949,6 +3036,22 @@ function copyMixEmail() {
 
 function populateSelects() {
   const catalog = allCatalog();
+
+  const catSheetEl = document.getElementById('catSheet');
+  if (catSheetEl) {
+    const prevSheet = catSheetEl.value || 'ALL';
+    const defaultSheets = ['MANUAL', 'Rekod App', 'Upcoming SA', 'Article Out', 'Fab (Internal)', 'SA (Internal)', 'NW (Internal)', 'Woven (Internal)', 'Bentoliner (Internal)', 'SC', 'Enquiry'];
+    const actualSheets = [...new Set(catalog.map(r => str(r.sheet) || 'Lain-lain'))];
+    const actualNorms = new Set(actualSheets.map(normH));
+    const mergedSheets = [
+      ...actualSheets,
+      ...defaultSheets.filter(s => !actualNorms.has(normH(s)))
+    ];
+    catSheetEl.innerHTML = `<option value="ALL">Semua Helaian</option>` +
+      mergedSheets.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+    catSheetEl.value = (prevSheet === 'ALL' || mergedSheets.includes(prevSheet)) ? prevSheet : 'ALL';
+  }
+
   const arts = [...new Set(catalog.map(r => str(r.article)).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const catArtEl = document.getElementById('catArt');
   if (catArtEl) {
@@ -3013,7 +3116,7 @@ function renderLori() {
 
   if (q) {
     const searchMatches = aoData.filter(r =>
-      `${r.article} ${r.code} ${r.size} ${r.note || ''}`.toLowerCase().includes(q)
+      `${r.article} ${r.code} ${r.size} ${r.note || ''} ${formatSheetDate(r.loadingTime)}`.toLowerCase().includes(q)
     );
     const uniqueArts = [...new Set(searchMatches.map(r => str(r.article)).filter(Boolean))];
     if (uniqueArts.length === 1 && loriArtEl.value !== uniqueArts[0]) {
@@ -3028,7 +3131,7 @@ function renderLori() {
   const art = loriArtEl.value;
   const list = aoData.filter(r =>
     (!art || r.article === art) &&
-    (!q || `${r.article} ${r.code} ${r.size} ${r.note || ''}`.toLowerCase().includes(q))
+    (!q || `${r.article} ${r.code} ${r.size} ${r.note || ''} ${formatSheetDate(r.loadingTime)}`.toLowerCase().includes(q))
   );
 
   const recBox = document.getElementById('loriRecBox');
@@ -3059,7 +3162,7 @@ function renderLori() {
   document.getElementById('loriBody').innerHTML = list.slice(0, 80).map(r => {
     const tStr = [['t1','1T'],['t3','3T'],['t5','5T'],['t10','10T'],['tr20',"30'"],["tr40","40'"]]
       .filter(([k]) => r.trucks?.[k] > 0).map(([k, l]) => `${l}: <strong>${r.trucks[k]}</strong>`).join(' | ') || '-';
-    return `<tr><td>${esc(r.loadingTime || '-')}</td><td><strong>${esc(r.article)}</strong></td><td>${esc(r.code)}</td><td>${esc(r.size || '-')}</td><td>${r.gw || '-'}</td><td>${tStr}</td></tr>`;
+    return `<tr><td>${esc(formatSheetDate(r.loadingTime))}</td><td><strong>${esc(r.article)}</strong></td><td>${esc(r.code)}</td><td>${esc(r.size || '-')}</td><td>${r.gw || '-'}</td><td>${tStr}</td></tr>`;
   }).join('') || `<tr><td colspan="6" style="text-align:center;color:#64748b;">Tiada rekod Article Out.</td></tr>`;
 }
 
@@ -3075,30 +3178,35 @@ function renderKombinasi() {
   const list = lkData.filter(r => {
     if (kombFilter === 'ACTUAL' && r.isMasterRule) return false;
     if (kombFilter === 'RULES' && !r.isMasterRule) return false;
-    return !q || `${r.kod} ${r.saiz} ${r.kenderaan} ${r.kombinasi} ${r.catatan || ''}`.toLowerCase().includes(q);
+    return !q || `${r.tarikh} ${formatSheetDate(r.tarikh)} ${r.kod} ${r.saiz} ${r.kenderaan} ${r.kombinasi} ${r.catatan || ''}`.toLowerCase().includes(q);
   });
   document.getElementById('kombBody').innerHTML = list.slice(0, 80).map(r =>
-    `<tr><td>${esc(r.tarikh)}</td><td><strong>${esc(r.kod)}</strong></td><td>${esc(r.saiz || '-')}</td><td>${esc(r.kenderaan || '-')}</td><td>${esc(r.kombinasi || '-')}</td><td>${r.jumlahRoll ?? '-'}</td><td>${esc(r.catatan || '-')}</td></tr>`
+    `<tr><td>${esc(formatSheetDate(r.tarikh))}</td><td><strong>${esc(r.kod)}</strong></td><td>${esc(r.saiz || '-')}</td><td>${esc(r.kenderaan || '-')}</td><td>${esc(r.kombinasi || '-')}</td><td>${r.jumlahRoll ?? '-'}</td><td>${esc(r.catatan || '-')}</td></tr>`
   ).join('');
 }
 
 function renderCatalogSheetSummary(catalog, activeSheet) {
   const sumEl = document.getElementById('catSheetSummary');
   if (!sumEl) return;
-  const prioritySheets = ['Fab (Internal)', 'Upcoming SA', 'Enquiry', 'Article Out', 'Rekod App', 'MANUAL'];
+  const priorityOrder = ['fab (internal)', 'upcoming sa', 'enquiry', 'article out', 'rekod app', 'manual'];
   const counts = {};
   catalog.forEach(r => {
     const s = str(r.sheet) || 'Lain-lain';
     counts[s] = (counts[s] || 0) + 1;
   });
 
+  const actualKeys = Object.keys(counts).sort((a, b) => {
+    const ia = priorityOrder.indexOf(normH(a));
+    const ib = priorityOrder.indexOf(normH(b));
+    if (ia !== -1 && ib !== -1) return ia - ib;
+    if (ia !== -1) return -1;
+    if (ib !== -1) return 1;
+    return counts[b] - counts[a];
+  });
+
   const cards = [
     { key: 'ALL', label: 'Semua Helaian', count: catalog.length },
-    ...prioritySheets.map(s => ({ key: s, label: s, count: counts[s] || 0 })),
-    ...Object.keys(counts)
-      .filter(s => !prioritySheets.includes(s))
-      .sort((a, b) => counts[b] - counts[a])
-      .map(s => ({ key: s, label: s, count: counts[s] }))
+    ...actualKeys.map(s => ({ key: s, label: s, count: counts[s] }))
   ];
 
   sumEl.innerHTML = cards.map(c =>
@@ -3112,11 +3220,20 @@ function renderCatalogSheetSummary(catalog, activeSheet) {
     btn.addEventListener('click', () => {
       const sheetVal = btn.getAttribute('data-sheet') || 'ALL';
       const sel = document.getElementById('catSheet');
-      if (sel) sel.value = sheetVal;
+      if (sel) {
+        if (sheetVal !== 'ALL' && !Array.from(sel.options).some(o => o.value === sheetVal)) {
+          const opt = document.createElement('option');
+          opt.value = sheetVal;
+          opt.textContent = sheetVal;
+          sel.appendChild(opt);
+        }
+        sel.value = sheetVal;
+      }
       renderCatalog();
     });
   });
 }
+
 function sendCatalogItemToMix(encodedKey) {
   const key = decodeURIComponent(encodedKey);
   if (!key) return;
@@ -3129,16 +3246,18 @@ function sendCatalogItemToMix(encodedKey) {
 function renderCatalog() {
   const catalog = allCatalog();
   const q = (document.getElementById('catSearch').value || '').toLowerCase().trim();
-  const sh = document.getElementById('catSheet').value;
+  const sh = document.getElementById('catSheet').value || 'ALL';
   const art = document.getElementById('catArt').value;
 
   renderCatalogSheetSummary(catalog, sh);
 
   const list = catalog.filter(r => {
-    if (sh !== 'ALL' && r.sheet !== sh) return false;
+    const rSheet = str(r.sheet) || 'Lain-lain';
+    if (sh !== 'ALL' && rSheet !== sh) return false;
     if (art && r.article !== art) return false;
     if (!q) return true;
-    return `${r.sheet || ''} ${r.article || ''} ${r.code || ''} ${r.size || ''} ${r.update || ''}`
+    const updDisp = formatSheetDate(r.update);
+    return `${r.sheet || ''} ${r.article || ''} ${r.code || ''} ${r.size || ''} ${r.update || ''} ${updDisp}`
       .toLowerCase()
       .includes(q);
   });
@@ -3162,13 +3281,13 @@ function renderCatalog() {
           <td>${gwDisp}</td>
           <td>${c20Disp}</td>
           <td><strong>${c40Disp}</strong></td>
-          <td>${esc(r.update || '-')}</td>
+          <td>${esc(formatSheetDate(r.update))}</td>
         </tr>`;
       }).join('')
     : `<tr><td colspan="8" style="text-align:center;color:#64748b;">Tiada rekod sepadan.</td></tr>`;
 }
 
-/* === V1.34 KANVAS LUKISAN SUSUNAN + GARIS HAD TINGGI MATA PISAU + BERAT GW === */
+/* === V1.37 KANVAS LUKISAN SUSUNAN + SIMULASI ASYNC TAK-SEKAT + GARIS MATA PISAU + BERAT GW === */
 const CONT_DIMS = {
   '40HC': { w: 2.28, h: 2.59, l: 12.0, label: "40' HC" },
   '20STD': { w: 2.28, h: 2.28, l: 6.0, label: "20' Std" }
@@ -3282,8 +3401,6 @@ function onDrawGwInput() {
   if (selectedShapeId) {
     const sh = drawShapes.find(s => s.id === selectedShapeId);
     if (sh) sh.gw = gwVal && gwVal > 0 ? gwVal : null;
-  } else if (drawShapes.length > 0 && drawShapes.every(s => !s.gw)) {
-    drawShapes.forEach(s => { s.gw = gwVal && gwVal > 0 ? gwVal : null; });
   }
   renderPackCanvas();
 }
@@ -3380,22 +3497,22 @@ function settleShapePosition(s, others, dim) {
   }
 }
 
-function findNextFreeShapeSpot(rx, ry, dim) {
+function findNextFreeShapeSpot(effRx, effRy, dim) {
   const mode = getDrawAutoMode();
   if (mode === 'grid') {
-    const cols = Math.floor(dim.w / (rx * 2));
-    const rows = Math.floor(dim.h / (ry * 2));
-    const cellW = cols > 0 ? dim.w / cols : rx * 2;
-    const cellH = rows > 0 ? dim.h / rows : ry * 2;
+    const cols = Math.floor(dim.w / (effRx * 2));
+    const rows = Math.floor(dim.h / (effRy * 2));
+    const cellW = cols > 0 ? dim.w / cols : effRx * 2;
+    const cellH = rows > 0 ? dim.h / rows : effRy * 2;
 
     for (let r = 0; r < rows; r++) {
-      const y = r * cellH + ry;
+      const y = r * cellH + effRy;
       for (let c = 0; c < cols; c++) {
-        const x = c * cellW + rx;
+        const x = c * cellW + effRx;
         const clash = drawShapes.some(o => {
           const oRad = getEffectiveRadii(o);
-          const nx = (x - o.x) / (rx + oRad.effRx);
-          const ny = (y - o.y) / (ry + oRad.effRy);
+          const nx = (x - o.x) / (effRx + oRad.effRx);
+          const ny = (y - o.y) / (effRy + oRad.effRy);
           return Math.hypot(nx, ny) < 0.95;
         });
         if (!clash) return { x, y };
@@ -3404,12 +3521,12 @@ function findNextFreeShapeSpot(rx, ry, dim) {
   }
 
   const step = 0.02;
-  for (let y = ry; y <= dim.h - ry + 0.001; y += step) {
-    for (let x = rx; x <= dim.w - rx + 0.001; x += step) {
+  for (let y = effRy; y <= dim.h - effRy + 0.001; y += step) {
+    for (let x = effRx; x <= dim.w - effRx + 0.001; x += step) {
       const clash = drawShapes.some(o => {
         const oRad = getEffectiveRadii(o);
-        const nx = (x - o.x) / (rx + oRad.effRx);
-        const ny = (y - o.y) / (ry + oRad.effRy);
+        const nx = (x - o.x) / (effRx + oRad.effRx);
+        const ny = (y - o.y) / (effRy + oRad.effRy);
         return Math.hypot(nx, ny) < 0.985;
       });
       if (!clash) return { x, y };
@@ -3433,15 +3550,16 @@ function addShapesManual() {
   const cfg = readCurrentShapeConfig();
   const count = Math.max(1, Math.min(100, parseInt(document.getElementById('drawAddCount').value, 10) || 1));
   const dim = getActiveContDim();
+  const { effRx, effRy } = getEffectiveRadii({ rx: cfg.rx, ry: cfg.ry, angle: cfg.angle });
 
-  if (cfg.w <= 0.04 || cfg.h <= 0.04 || cfg.w > dim.w) {
-    toast(`Pastikan ukuran > 0.04m dan lebar ≤ ${dim.w}m`);
+  if (cfg.w <= 0.04 || cfg.h <= 0.04 || effRx * 2 > dim.w || effRy * 2 > dim.h) {
+    toast(`Pastikan ukuran > 0.04m, lebar efektif ≤ ${dim.w}m & tinggi efektif ≤ ${dim.h}m`);
     return;
   }
 
   let added = 0;
   for (let i = 0; i < count; i++) {
-    const spot = findNextFreeShapeSpot(cfg.rx, cfg.ry, dim);
+    const spot = findNextFreeShapeSpot(effRx, effRy, dim);
     if (!spot) break;
     const item = {
       id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
@@ -3472,28 +3590,31 @@ function autoFillStaggered() {
   const cfg = readCurrentShapeConfig();
   const dim = getActiveContDim();
   const mode = getDrawAutoMode();
+  const { effRx, effRy } = getEffectiveRadii({ rx: cfg.rx, ry: cfg.ry, angle: cfg.angle });
+  const effW = effRx * 2;
+  const effH = effRy * 2;
 
-  if (cfg.w <= 0.04 || cfg.h <= 0.04 || cfg.w > dim.w) {
-    toast(`Pastikan ukuran > 0.04m dan lebar ≤ ${dim.w}m`);
+  if (cfg.w <= 0.04 || cfg.h <= 0.04 || effW > dim.w || effH > dim.h) {
+    toast(`Pastikan ukuran > 0.04m, lebar efektif ≤ ${dim.w}m & tinggi efektif ≤ ${dim.h}m`);
     return;
   }
 
   let added = 0;
 
   if (mode === 'grid') {
-    const cols = Math.floor(dim.w / cfg.w);
-    const rows = Math.floor(dim.h / cfg.h);
-    const cellW = cols > 0 ? dim.w / cols : cfg.w;
-    const cellH = rows > 0 ? dim.h / rows : cfg.h;
+    const cols = Math.floor(dim.w / effW);
+    const rows = Math.floor(dim.h / effH);
+    const cellW = cols > 0 ? dim.w / cols : effW;
+    const cellH = rows > 0 ? dim.h / rows : effH;
 
     for (let r = 0; r < rows; r++) {
-      const y = r * cellH + cfg.ry;
+      const y = r * cellH + effRy;
       for (let c = 0; c < cols; c++) {
-        const x = c * cellW + cfg.rx;
+        const x = c * cellW + effRx;
         const clash = drawShapes.some(o => {
           const oRad = getEffectiveRadii(o);
-          const nx = (x - o.x) / (cfg.rx + oRad.effRx);
-          const ny = (y - o.y) / (cfg.ry + oRad.effRy);
+          const nx = (x - o.x) / (effRx + oRad.effRx);
+          const ny = (y - o.y) / (effRy + oRad.effRy);
           return Math.hypot(nx, ny) < 0.95;
         });
         if (!clash) {
@@ -3517,14 +3638,14 @@ function autoFillStaggered() {
     }
   } else {
     let rowIdx = 0;
-    const dy = cfg.h * 0.88;
-    for (let y = cfg.ry; y <= dim.h - cfg.ry + 0.0005; y += dy) {
-      const startX = (rowIdx % 2 === 1) ? cfg.rx + (cfg.w * 0.5) : cfg.rx;
-      for (let x = startX; x <= dim.w - cfg.rx + 0.0005; x += cfg.w) {
+    const dy = effH * 0.88;
+    for (let y = effRy; y <= dim.h - effRy + 0.0005; y += dy) {
+      const startX = (rowIdx % 2 === 1) ? effRx + (effW * 0.5) : effRx;
+      for (let x = startX; x <= dim.w - effRx + 0.0005; x += effW) {
         const clash = drawShapes.some(o => {
           const oRad = getEffectiveRadii(o);
-          const nx = (x - o.x) / (cfg.rx + oRad.effRx);
-          const ny = (y - o.y) / (cfg.ry + oRad.effRy);
+          const nx = (x - o.x) / (effRx + oRad.effRx);
+          const ny = (y - o.y) / (effRy + oRad.effRy);
           return Math.hypot(nx, ny) < 0.985;
         });
         if (!clash) {
@@ -3555,7 +3676,12 @@ function autoFillStaggered() {
     : 'Tiada ruang kosong lagi untuk saiz ini.');
 }
 
-/* === ENJIN SIMULASI HIBRID & GELONSOR RAPAT === */
+/* === ENJIN SIMULASI HIBRID & GELONSOR RAPAT (MOD ASYNC TAK-SEKAT) === */
+let isProbSimRunning = false;
+let probSimCancelRequested = false;
+
+const yieldToUi = () => new Promise(resolve => setTimeout(resolve, 0));
+
 function checkRotatedShapesOverlap(a, b, gap = 0.01) {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
@@ -3608,8 +3734,8 @@ function compactSlideCandidate(cand, placed, dim, clearance) {
 
   if (placed.some(p => checkRotatedShapesOverlap(p, cand, clearance))) return null;
 
-  let stepY = 0.04;
-  while (stepY >= 0.005) {
+  let stepY = 0.06;
+  while (stepY >= 0.0075) {
     while (cand.y - stepY >= minY) {
       cand.y -= stepY;
       if (placed.some(p => checkRotatedShapesOverlap(p, cand, clearance))) {
@@ -3622,8 +3748,8 @@ function compactSlideCandidate(cand, placed, dim, clearance) {
 
   const preferLeft = cand.x <= dim.w / 2;
   const dirX = preferLeft ? -1 : 1;
-  let stepX = 0.03;
-  while (stepX >= 0.005) {
+  let stepX = 0.04;
+  while (stepX >= 0.01) {
     while (true) {
       const nextX = cand.x + dirX * stepX;
       if (nextX < minX || nextX > maxX) break;
@@ -3643,10 +3769,13 @@ function tryStructuredHybridPack(cfg, dim, candidateAngles, clearance, targetQty
   const placed = [];
   const mainAngle = candidateAngles[Math.floor(Math.random() * candidateAngles.length)];
   const sideAngle = candidateAngles[Math.floor(Math.random() * candidateAngles.length)];
+  const thirdAngle = candidateAngles[Math.floor(Math.random() * candidateAngles.length)];
 
-  const angleOrder = [mainAngle, sideAngle, ...candidateAngles];
-  for (let y = 0.15; y <= dim.h - 0.10; y += 0.04) {
-    for (let x = 0.15; x <= dim.w - 0.10; x += 0.04) {
+  const angleOrder = [...new Set([mainAngle, sideAngle, thirdAngle])];
+  const gridStep = Math.max(0.06, Math.min(cfg.w, cfg.h) * 0.25);
+
+  for (let y = 0.08; y <= dim.h - 0.08; y += gridStep) {
+    for (let x = 0.08; x <= dim.w - 0.08; x += gridStep) {
       if (placed.length >= targetQty) return placed;
       for (const ang of angleOrder) {
         const cand = compactSlideCandidate({
@@ -3666,96 +3795,12 @@ function tryStructuredHybridPack(cfg, dim, candidateAngles, clearance, targetQty
   return placed;
 }
 
-function runDrawProbabilitySim() {
-  const cfg = readCurrentShapeConfig();
-  const dim = getActiveContDim();
-
-  if (cfg.w <= 0.04 || cfg.h <= 0.04) {
-    toast('Sila masukkan saiz item > 0.04m.');
-    return;
-  }
-
-  const rotationMode = document.getElementById('probRotationMode')?.value || 'angled';
-  const targetQty = Math.max(1, Math.min(200, parseInt(document.getElementById('probTargetQty')?.value, 10) || 11));
-  const clearance = Math.max(0, parseFloat(document.getElementById('probClearance')?.value) || 0);
-  const trials = parseInt(document.getElementById('probTrials')?.value, 10) || 350;
-
-  const candidateAngles = getSimulationCandidateAngles(rotationMode, cfg.angle);
-  const containerArea = dim.w * dim.h;
-  const singleArea = Math.PI * cfg.rx * cfg.ry;
-
-  let hitTargetCount = 0;
-  let totalPlacedSum = 0;
-  let bestLayout = [];
-
-  for (let t = 0; t < trials; t++) {
-    let placed = [];
-
-    if (t % 4 === 0 && rotationMode !== 'fixed') {
-      placed = tryStructuredHybridPack(cfg, dim, candidateAngles, clearance, targetQty);
-    } else {
-      for (let n = 0; n < targetQty; n++) {
-        let bestCandidate = null;
-        let bestScore = Infinity;
-
-        for (let attempt = 0; attempt < 36; attempt++) {
-          const angle = candidateAngles[Math.floor(Math.random() * candidateAngles.length)];
-          const { effRx, effRy } = getEffectiveRadii({ rx: cfg.rx, ry: cfg.ry, angle });
-          if (effRx * 2 > dim.w || effRy * 2 > dim.h) continue;
-
-          const minX = effRx + clearance / 2;
-          const maxX = dim.w - effRx - clearance / 2;
-          const minY = effRy + clearance / 2;
-          const maxY = dim.h - effRy - clearance / 2;
-          if (maxX < minX || maxY < minY) continue;
-
-          const rawCand = {
-            x: minX + Math.random() * (maxX - minX),
-            y: minY + Math.random() * (maxY - minY),
-            w: cfg.w, h: cfg.h, rx: cfg.rx, ry: cfg.ry,
-            shapeType: cfg.shapeType, angle,
-            color: selectedDrawColor, label: cfg.label, gw: cfg.gw
-          };
-
-          const slid = compactSlideCandidate(rawCand, placed, dim, clearance);
-          if (slid) {
-            const wallDist = Math.min(slid.x, dim.w - slid.x);
-            const score = slid.y * 3.0 + wallDist * 0.4;
-            if (score < bestScore) {
-              bestScore = score;
-              bestCandidate = slid;
-            }
-          }
-        }
-
-        if (bestCandidate) placed.push(bestCandidate);
-        else break;
-      }
-    }
-
-    totalPlacedSum += placed.length;
-    if (placed.length >= targetQty) hitTargetCount++;
-    if (placed.length > bestLayout.length) {
-      bestLayout = placed;
-    }
-  }
-
-  lastBestSimulatedLayout = bestLayout;
-
-  const fitProb = (hitTargetCount / trials) * 100;
-  const avgPlaced = totalPlacedSum / trials;
+function renderProbSimStats(targetQty, hitTargetCount, totalPlacedSum, completedTrials, bestLayout, singleArea, containerArea, isFinal = false) {
+  const denom = Math.max(1, completedTrials);
+  const fitProb = (hitTargetCount / denom) * 100;
+  const avgPlaced = totalPlacedSum / denom;
   const maxPlaced = bestLayout.length;
   const fillPct = Math.min(100, ((maxPlaced * singleArea) / containerArea) * 100);
-
-  const angleCounts = {};
-  bestLayout.forEach(it => {
-    angleCounts[it.angle] = (angleCounts[it.angle] || 0) + 1;
-  });
-  const topAngles = Object.entries(angleCounts)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 3)
-    .map(([ang, cnt]) => `${ang}° (${cnt}x)`)
-    .join(', ');
 
   const resBox = document.getElementById('probResultBox');
   if (resBox) resBox.style.display = 'block';
@@ -3773,22 +3818,162 @@ function runDrawProbabilitySim() {
   document.getElementById('resProbMax').textContent = `${maxPlaced} unit`;
   document.getElementById('resProbAvg').textContent = `${avgPlaced.toFixed(1)} unit`;
   document.getElementById('resProbFill').textContent = `${fillPct.toFixed(1)}%`;
-  document.getElementById('resProbNote').textContent = topAngles
-    ? `Kombinasi sudut terbaik: ${topAngles}. Susunan sudah dirapatkan ke dinding & lantai.`
-    : 'Saiz item melebihi ruang keratan kontena.';
 
-  const applyBtn = document.getElementById('btnApplyBestSim');
-  if (applyBtn) {
-    if (bestLayout.length > 0) {
-      applyBtn.disabled = false;
-      applyBtn.classList.add('ready');
-    } else {
-      applyBtn.disabled = true;
-      applyBtn.classList.remove('ready');
-    }
+  if (isFinal) {
+    const angleCounts = {};
+    bestLayout.forEach(it => {
+      angleCounts[it.angle] = (angleCounts[it.angle] || 0) + 1;
+    });
+    const topAngles = Object.entries(angleCounts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([ang, cnt]) => `${ang}° (${cnt}x)`)
+      .join(', ');
+
+    document.getElementById('resProbNote').textContent = topAngles
+      ? `Kombinasi sudut terbaik: ${topAngles}. Susunan sudah dirapatkan ke dinding & lantai.`
+      : 'Saiz item melebihi ruang keratan kontena.';
+  } else {
+    document.getElementById('resProbNote').textContent =
+      `Sedang mengira percubaan ${completedTrials}... Klik butang merah untuk batal pada bila-bila masa.`;
   }
 
-  toast(`Simulasi siap: Maks ${maxPlaced} unit ditemui (${fitProb.toFixed(1)}% kebarangkalian capai ${targetQty} unit).`);
+  return { fitProb, maxPlaced };
+}
+
+async function runDrawProbabilitySim() {
+  const runBtn = document.getElementById('btnRunProb');
+
+  if (isProbSimRunning) {
+    probSimCancelRequested = true;
+    if (runBtn) runBtn.textContent = '⏹ Membatalkan...';
+    return;
+  }
+
+  const cfg = readCurrentShapeConfig();
+  const dim = getActiveContDim();
+
+  if (cfg.w <= 0.04 || cfg.h <= 0.04) {
+    toast('Sila masukkan saiz item > 0.04m.');
+    return;
+  }
+
+  const rotationMode = document.getElementById('probRotationMode')?.value || 'angled';
+  const targetQty = Math.max(1, Math.min(200, parseInt(document.getElementById('probTargetQty')?.value, 10) || 11));
+  const clearance = Math.max(0, parseFloat(document.getElementById('probClearance')?.value) || 0);
+  const trials = parseInt(document.getElementById('probTrials')?.value, 10) || 350;
+
+  const candidateAngles = getSimulationCandidateAngles(rotationMode, cfg.angle);
+  const containerArea = dim.w * dim.h;
+  const singleArea = Math.PI * cfg.rx * cfg.ry;
+  const applyBtn = document.getElementById('btnApplyBestSim');
+
+  isProbSimRunning = true;
+  probSimCancelRequested = false;
+
+  if (runBtn) {
+    runBtn.classList.add('running');
+    runBtn.textContent = '⏹ Batal (0%)';
+  }
+  if (applyBtn) {
+    applyBtn.disabled = true;
+    applyBtn.classList.remove('ready');
+  }
+
+  let hitTargetCount = 0;
+  let totalPlacedSum = 0;
+  let completedTrials = 0;
+  let hybridUsed = 0;
+  const maxHybridTrials = Math.min(24, Math.ceil(trials * 0.15));
+  let bestLayout = [];
+  let lastYieldTime = performance.now();
+
+  try {
+    for (let t = 0; t < trials; t++) {
+      if (probSimCancelRequested) break;
+
+      let placed = [];
+
+      if (t % 5 === 0 && hybridUsed < maxHybridTrials && rotationMode !== 'fixed') {
+        placed = tryStructuredHybridPack(cfg, dim, candidateAngles, clearance, targetQty);
+        hybridUsed++;
+      } else {
+        for (let n = 0; n < targetQty; n++) {
+          let bestCandidate = null;
+          let bestScore = Infinity;
+
+          for (let attempt = 0; attempt < 32; attempt++) {
+            const angle = candidateAngles[Math.floor(Math.random() * candidateAngles.length)];
+            const { effRx, effRy } = getEffectiveRadii({ rx: cfg.rx, ry: cfg.ry, angle });
+            if (effRx * 2 > dim.w || effRy * 2 > dim.h) continue;
+
+            const minX = effRx + clearance / 2;
+            const maxX = dim.w - effRx - clearance / 2;
+            const minY = effRy + clearance / 2;
+            const maxY = dim.h - effRy - clearance / 2;
+            if (maxX < minX || maxY < minY) continue;
+
+            const rawCand = {
+              x: minX + Math.random() * (maxX - minX),
+              y: minY + Math.random() * (maxY - minY),
+              w: cfg.w, h: cfg.h, rx: cfg.rx, ry: cfg.ry,
+              shapeType: cfg.shapeType, angle,
+              color: selectedDrawColor, label: cfg.label, gw: cfg.gw
+            };
+
+            const slid = compactSlideCandidate(rawCand, placed, dim, clearance);
+            if (slid) {
+              const wallDist = Math.min(slid.x, dim.w - slid.x);
+              const score = slid.y * 3.0 + wallDist * 0.4;
+              if (score < bestScore) {
+                bestScore = score;
+                bestCandidate = slid;
+              }
+            }
+          }
+
+          if (bestCandidate) placed.push(bestCandidate);
+          else break;
+        }
+      }
+
+      completedTrials++;
+      totalPlacedSum += placed.length;
+      if (placed.length >= targetQty) hitTargetCount++;
+      if (placed.length > bestLayout.length) {
+        bestLayout = placed;
+      }
+
+      if (performance.now() - lastYieldTime >= 16) {
+        const pctDone = Math.round((completedTrials / trials) * 100);
+        if (runBtn) runBtn.textContent = `⏹ Batal (${pctDone}%)`;
+        renderProbSimStats(targetQty, hitTargetCount, totalPlacedSum, completedTrials, bestLayout, singleArea, containerArea, false);
+        await yieldToUi();
+        lastYieldTime = performance.now();
+      }
+    }
+
+    lastBestSimulatedLayout = bestLayout;
+    const summary = renderProbSimStats(targetQty, hitTargetCount, totalPlacedSum, completedTrials, bestLayout, singleArea, containerArea, true);
+
+    if (applyBtn && bestLayout.length > 0) {
+      applyBtn.disabled = false;
+      applyBtn.classList.add('ready');
+    }
+
+    if (probSimCancelRequested) {
+      toast(`Simulasi dihentikan (${completedTrials}/${trials}) — maks ${summary.maxPlaced} unit ditemui.`);
+    } else {
+      toast(`Simulasi siap: Maks ${summary.maxPlaced} unit ditemui (${summary.fitProb.toFixed(1)}% capai ${targetQty} unit).`);
+    }
+  } finally {
+    isProbSimRunning = false;
+    probSimCancelRequested = false;
+    if (runBtn) {
+      runBtn.classList.remove('running');
+      runBtn.textContent = '🎯 Kira Kebarangkalian';
+    }
+  }
 }
 
 function applyBestSimLayout() {
@@ -3957,6 +4142,14 @@ function renderPackCanvas() {
   const { dim, scale, boxX, boxY, boxW, boxH } = getCanvasGeometry();
   const metrics = getDrawSummaryMetrics();
 
+  const titleEl = document.getElementById('drawCanvasTitle');
+  if (titleEl) {
+    titleEl.textContent = `3. Kanvas Lukisan Keratan Kontena (${dim.w.toFixed(2)}m × ${dim.h.toFixed(2)}m)`;
+  }
+
+  const fallbackGwRaw = num(document.getElementById('drawGW')?.value);
+  const fallbackGw = fallbackGwRaw && fallbackGwRaw > 0 ? fallbackGwRaw : 0;
+
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   ctx.fillStyle = '#0f172a';
@@ -4010,6 +4203,7 @@ function renderPackCanvas() {
     const pxH = s.h * scale;
     const isActive = (dragShapeId === s.id) || (rotateShapeId === s.id) || (selectedShapeId === s.id);
     const overKnife = isShapeAboveKnifeLimit(s, metrics.knifeH);
+    const dispGw = (s.gw && s.gw > 0) ? s.gw : fallbackGw;
 
     ctx.save();
     ctx.translate(cx, cy);
@@ -4031,10 +4225,10 @@ function renderPackCanvas() {
       const dimTxt = s.shapeType === 'circle'
         ? `Ø ${s.w.toFixed(2)}`
         : `${s.w.toFixed(2)}×${s.h.toFixed(2)}`;
-      ctx.fillText(dimTxt, 0, (s.label || s.gw) && pxH >= 32 ? -1 : 3);
-      if (pxH >= 32 && (s.label || s.gw)) {
+      ctx.fillText(dimTxt, 0, (s.label || dispGw) && pxH >= 32 ? -1 : 3);
+      if (pxH >= 32 && (s.label || dispGw)) {
         ctx.font = 'bold 9px sans-serif';
-        const subLbl = s.label ? s.label.slice(0, 10) : `${s.gw}kg`;
+        const subLbl = s.label ? s.label.slice(0, 10) : `${dispGw}kg`;
         ctx.fillText(subLbl, 0, 10);
       }
     }
@@ -4186,7 +4380,7 @@ function getMouseMeterCoords(ev) {
 }
 
 function hitTestShape(mx, my, s) {
-  const rad = ((s.angle || 0) * Math.PI) / 180;
+  const rad = (-(s.angle || 0) * Math.PI) / 180;
   const dx = mx - s.x;
   const dy = my - s.y;
   const lx = dx * Math.cos(rad) - dy * Math.sin(rad);
@@ -4263,7 +4457,7 @@ function initPackCanvasEvents() {
       const cx = boxX + s.x * scale;
       const cy = boxY + boxH - s.y * scale;
       const radFromTop = Math.atan2(px - cx, cy - py);
-      const deg = normalizeAngleDeg((radFromTop * 180) / Math.PI);
+      const deg = normalizeAngleDeg((-radFromTop * 180) / Math.PI);
       s.angle = deg;
       const dim = getActiveContDim();
       const others = drawShapes.filter(item => item.id !== rotateShapeId);
@@ -4379,7 +4573,7 @@ function copyDrawWA() {
     ? `\nJumlah Anggaran Berat: *${Math.round(m.totalKg).toLocaleString()} kg* (${getWeightStatusText(m.totalKg, 25000)})`
     : '';
 
-  copyWA(`*PELAN LUKISAN SUSUNAN KONTENA (DESKTOP V1.34)*\nKontena: *${m.dim.label}* (${m.dim.w}m × ${m.dim.h}m × ${m.dim.l}m)${knifeSummary}\nPanjang Roll: *${m.rollLen}m* (${m.folds} fold memanjang)\n${breakdown}\nJumlah Keseluruhan: *${m.totalCount} unit* (${m.faceCount} unit/keratan)${weightSummary}`);
+  copyWA(`*PELAN LUKISAN SUSUNAN KONTENA (DESKTOP V1.37)*\nKontena: *${m.dim.label}* (${m.dim.w}m × ${m.dim.h}m × ${m.dim.l}m)${knifeSummary}\nPanjang Roll: *${m.rollLen}m* (${m.folds} fold memanjang)\n${breakdown}\nJumlah Keseluruhan: *${m.totalCount} unit* (${m.faceCount} unit/keratan)${weightSummary}`);
 }
 
 function onModalTabChange() {
@@ -4400,6 +4594,13 @@ function saveApiUrl() {
   localStorage.setItem(K_API, document.getElementById('apiUrlInput').value.trim());
   closeModal('apiModal');
   syncSheet(true);
+}
+
+function clearAddModalFields() {
+  ['mArt', 'mCode', 'mSize', 'mGw', 'mC20', 'mC40', 'mT1', 'mT3', 'mT5', 'mT10', 'mTr20', 'mTr40', 'mNote'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
 }
 
 async function saveNewRecord() {
@@ -4476,6 +4677,7 @@ async function saveNewRecord() {
     localStorage.setItem(K_MAN, JSON.stringify(manData));
   }
 
+  clearAddModalFields();
   updatePill();
   populateSelects();
   renderCatalog();
@@ -4502,6 +4704,7 @@ function importJson() {
     manData = arr.concat(manData);
     localStorage.setItem(K_MAN, JSON.stringify(manData));
     updatePill();
+    populateSelects();
     renderCatalog();
     closeModal('backupModal');
     toast('JSON berjaya diimport!');
