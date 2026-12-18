@@ -1898,7 +1898,21 @@ function renderActivePage(name) {
 }
 
 function allCatalog() {
-  return [...manData, ...catData].filter(r => {
+  // 1. Bina senarai kunci unik daripada tab 'Rekod App' yang sudah disync dari Google Sheet
+  const syncedRekodAppKeys = new Set(
+    catData
+      .filter(r => normH(r.sheet) === 'rekod app')
+      .map(r => `${str(r.article).toLowerCase()}|${str(r.code).toLowerCase()}|${str(r.size).toLowerCase()}`)
+  );
+
+  // 2. Sembunyikan rekod MANUAL tempatan jika item yang sama sudah wujud dalam 'Rekod App'
+  const uniqueManData = manData.filter(r => {
+    const k = `${str(r.article).toLowerCase()}|${str(r.code).toLowerCase()}|${str(r.size).toLowerCase()}`;
+    return !syncedRekodAppKeys.has(k);
+  });
+
+  // 3. Gabungkan dan tapis helaian kalkulator seperti biasa
+  return [...uniqueManData, ...catData].filter(r => {
     const sh = normH(r.sheet);
     return !sh.includes('est calculator') && !sh.includes('calculator') && !sh.startsWith('est ');
   });
