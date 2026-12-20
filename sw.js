@@ -1,4 +1,4 @@
-const CACHE_NAME = 'logistics-dt-v1-39-01';
+const CACHE_NAME = 'logistics-dt-v1-39-02';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', event => {
