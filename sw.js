@@ -1,5 +1,20 @@
-const CACHE_NAME = 'logistics-dt-v1-39-02';
-const ASSETS = ['./', './index.html', './manifest.json'];
+const CACHE_NAME = 'logistics-dt-v1-39-03';
+const ASSETS = [
+  './',
+  './index.html',
+  './manifest.json',
+  './icon-192.png',
+  './icon-512.png'
+];
+
+function isCacheableResponse(response) {
+  return Boolean(
+    response &&
+    response.ok &&
+    response.status === 200 &&
+    response.type === 'basic'
+  );
+}
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -20,14 +35,54 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET') return;
+  const req = event.request;
+  if (req.method !== 'GET') return;
+
+  const url = new URL(req.url);
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+
+  // Abaikan semua panggilan luar / API (cth. script.google.com, Apps Script, CDN)
+  if (url.origin !== self.location.origin) return;
+
+  // Jangan cache permintaan dinamik bertanda masa (_t=...)
+  if (url.searchParams.has('_t')) return;
+
+  const isHtmlNav = req.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('/index.html');
+
+  if (isHtmlNav) {
+    // Network-First untuk halaman HTML supaya kemas kini sentiasa terkini, jatuh ke cache jika offline
+    event.respondWith(
+      fetch(req)
+        .then(response => {
+          if (isCacheableResponse(response)) {
+            const copy = response.clone();
+            event.waitUntil(
+              caches.open(CACHE_NAME).then(cache => cache.put(req, copy)).catch(() => {})
+            );
+          }
+          return response;
+        })
+        .catch(() => caches.match(req).then(hit => hit || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // Stale-While-Revalidate untuk aset statik asal sama (manifest, ikon, dll.)
   event.respondWith(
-    fetch(event.request)
-      .then(response => {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
-        return response;
-      })
-      .catch(() => caches.match(event.request))
+    caches.match(req).then(cached => {
+      const networkPromise = fetch(req)
+        .then(response => {
+          if (isCacheableResponse(response)) {
+            const copy = response.clone();
+            event.waitUntil(
+              caches.open(CACHE_NAME).then(cache => cache.put(req, copy)).catch(() => {})
+            );
+          }
+          return response;
+        })
+        .catch(() => cached);
+
+      return cached || networkPromise;
+    })
   );
 });
