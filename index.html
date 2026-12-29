@@ -1531,6 +1531,13 @@
       </div>
     </div>
     <div style="margin-bottom:10px;"><label>Nota</label><input type="text" id="mNote" class="dt-input" placeholder="cth: Catatan muatan / pembungkusan"></div>
+    <div class="dt-truck-box" style="background:#f0f9ff;border-color:#7dd3fc;">
+      <div class="dt-truck-lbl" style="color:#0369a1;">Pengesahan Staf (Wajib Untuk Hantar ke Sheet)</div>
+      <div class="dt-grid-2" style="margin-bottom:0;">
+        <div><label>Nama Staf *</label><input type="text" id="mStaffName" class="dt-input" placeholder="cth: FAZLEEN" autocomplete="username"></div>
+        <div><label>Kod Staf *</label><input type="password" id="mStaffCode" class="dt-input" placeholder="Masukkan kod" autocomplete="current-password"></div>
+      </div>
+    </div>
     <button type="button" id="btnSaveRecord" class="dt-btn-add" style="background:#0a2540;color:#fff;border:none;" onclick="saveNewRecord()">Simpan & Hantar ke Sheet</button>
   </div>
 </div>
@@ -1546,10 +1553,13 @@
       <label>Web App URL (.../exec)</label>
       <input type="url" id="apiUrlInput" class="dt-input" placeholder="https://script.google.com/macros/s/.../exec">
     </div>
-    <div style="margin-bottom:10px;">
-      <label>Token Keselamatan API (Pilihan)</label>
-      <input type="password" id="apiTokenInput" class="dt-input" placeholder="Biarkan kosong jika tiada API_TOKEN di Apps Script">
-      <div style="font-size:11px;color:#64748b;margin-top:4px;">Hanya diperlukan jika <code>API_TOKEN</code> ditetapkan di <em>Apps Script → Script Properties</em>.</div>
+    <div class="dt-truck-box" style="background:#f0f9ff;border-color:#7dd3fc;">
+      <div class="dt-truck-lbl" style="color:#0369a1;">Pengesahan Staf Sesi (Untuk Hantar Rekod Tertangguh)</div>
+      <div class="dt-grid-2" style="margin-bottom:4px;">
+        <div><label>Nama Staf</label><input type="text" id="apiStaffName" class="dt-input" placeholder="cth: FAZLEEN" autocomplete="username"></div>
+        <div><label>Kod Staf</label><input type="password" id="apiStaffCode" class="dt-input" placeholder="Kod rahsia" autocomplete="current-password"></div>
+      </div>
+      <div style="font-size:11px;color:#64748b;">Disahkan terus melalui tab <code>Users</code> di Google Sheet. Kod hanya disimpan dalam sesi pelayar ini.</div>
     </div>
     <button type="button" class="dt-btn-add" style="background:#0284c7;color:#fff;border:none;" onclick="saveApiUrl()">Simpan & Sync</button>
   </div>
@@ -1600,7 +1610,8 @@
 
 <script>
 const DEFAULT_API = 'https://script.google.com/macros/s/AKfycby-H9ZCVegUg6dUzVMHww1RwGryIHYOu8dhdKMiEL_uxhdipYAgUSx9nUQCXUx5zcYg/exec';
-const K_CAT = 'dt_v1_cat', K_FAB = 'dt_v1_fab', K_AO = 'dt_v1_ao', K_LK = 'dt_v1_lk', K_MAN = 'dt_v1_man', K_PENDING = 'dt_v1_pending', K_API = 'solmax_v5_apps_script_url', K_API_TOKEN = 'dt_v1_api_token', K_SYNC = 'dt_v1_last_sync';
+const K_CAT = 'dt_v1_cat', K_FAB = 'dt_v1_fab', K_AO = 'dt_v1_ao', K_LK = 'dt_v1_lk', K_MAN = 'dt_v1_man', K_PENDING = 'dt_v1_pending', K_API = 'solmax_v5_apps_script_url', K_SYNC = 'dt_v1_last_sync';
+const K_STAFF_NAME = 'dt_v1_staff_name', K_STAFF_CODE = 'dt_v1_staff_code';
 
 const KONTENA3D_URL = 'https://kontena3d.myfarline.com/';
 const KONTENA3D_COUNTDOWN_SEC = 8;
@@ -1734,7 +1745,8 @@ const getAoSignature = rec => {
   ]);
 };
 const getApi = () => (localStorage.getItem(K_API) ?? DEFAULT_API).trim();
-const getApiToken = () => (localStorage.getItem(K_API_TOKEN) ?? '').trim();
+const getSavedStaffName = () => (localStorage.getItem(K_STAFF_NAME) || '').trim();
+const getSavedStaffCode = () => (sessionStorage.getItem(K_STAFF_CODE) || '').trim();
 
 function safeParse(key, fallback) {
   try {
@@ -2581,14 +2593,27 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 20000) {
   }
 }
 
-async function postRecordsToSheet(records) {
+async function postRecordsToSheet(records, authOverride = null) {
   const api = getApi();
   if (!api) throw new Error('Tiada URL Apps Script');
   const list = Array.isArray(records) ? records.filter(Boolean) : [];
   if (!list.length) return { ok: true, count: 0, ids: [] };
 
-  const token = getApiToken();
-  const bodyObj = token ? { token, records: list } : { records: list };
+  const staffName = str(authOverride?.staffName ?? getSavedStaffName()).toUpperCase();
+  const staffCode = str(authOverride?.staffCode ?? getSavedStaffCode());
+  if (!staffName || !staffCode) {
+    const err = new Error('Nama Staf dan Kod Staf diperlukan untuk hantar data ke Sheet.');
+    err.authError = true;
+    throw err;
+  }
+
+  const bodyObj = {
+    origin: window.location.origin,
+    appSource: 'PC',
+    staffName,
+    staffCode,
+    records: list
+  };
 
   const resp = await fetchWithTimeout(api, {
     method: 'POST',
@@ -2606,7 +2631,9 @@ async function postRecordsToSheet(records) {
   }
 
   if (!resp.ok || !json || !json.ok) {
-    throw new Error((json && json.error) ? json.error : `Gagal simpan di Google Sheet (HTTP ${resp.status}).`);
+    const err = new Error((json && json.error) ? json.error : `Gagal simpan di Google Sheet (HTTP ${resp.status}).`);
+    if (json && json.authError) err.authError = true;
+    throw err;
   }
 
   const savedCount = Number(json.count || 0);
@@ -2649,21 +2676,24 @@ async function syncSheet(notify = false) {
     if (!url) throw new Error('Tiada URL Apps Script');
 
     if (pendingRecords.length) {
-      txt.textContent = `Menghantar ${pendingRecords.length} rekod tertangguh...`;
-      const snapshot = pendingRecords.slice();
-      try {
-        const postRes = await postRecordsToSheet(snapshot);
-        flushedCount = removeConfirmedPending(snapshot, postRes);
-      } catch (pe) {
-        flushErr = pe?.message || 'Gagal hantar rekod tertangguh';
+      if (getSavedStaffName() && getSavedStaffCode()) {
+        txt.textContent = `Menghantar ${pendingRecords.length} rekod tertangguh...`;
+        const snapshot = pendingRecords.slice();
+        try {
+          const postRes = await postRecordsToSheet(snapshot);
+          flushedCount = removeConfirmedPending(snapshot, postRes);
+        } catch (pe) {
+          if (pe && pe.authError) sessionStorage.removeItem(K_STAFF_CODE);
+          flushErr = pe?.message || 'Gagal hantar rekod tertangguh';
+        }
+        txt.textContent = 'Menyegerak Google Sheet...';
+      } else {
+        flushErr = 'Isi Nama & Kod Staf di ⚙ API atau + Rekod untuk hantar rekod tertangguh';
       }
-      txt.textContent = 'Menyegerak Google Sheet...';
     }
 
-    const qs = [`_t=${Date.now()}`];
+    const qs = [`_t=${Date.now()}`, `origin=${encodeURIComponent(window.location.origin)}`];
     if (notify) qs.push('force=1');
-    const token = getApiToken();
-    if (token) qs.push(`token=${encodeURIComponent(token)}`);
     const fetchUrl = `${url}${url.includes('?') ? '&' : '?'}${qs.join('&')}`;
 
     const resp = await fetchWithTimeout(fetchUrl, { redirect: 'follow' }, 20000);
@@ -4904,12 +4934,18 @@ function onModalTabChange() {
 
 function openAddModal() {
   onModalTabChange();
+  const nEl = document.getElementById('mStaffName');
+  const cEl = document.getElementById('mStaffCode');
+  if (nEl) nEl.value = getSavedStaffName();
+  if (cEl) cEl.value = getSavedStaffCode();
   document.getElementById('addModal').classList.add('open');
 }
 function openApiModal() {
   document.getElementById('apiUrlInput').value = getApi();
-  const tokEl = document.getElementById('apiTokenInput');
-  if (tokEl) tokEl.value = getApiToken();
+  const nEl = document.getElementById('apiStaffName');
+  const cEl = document.getElementById('apiStaffCode');
+  if (nEl) nEl.value = getSavedStaffName();
+  if (cEl) cEl.value = getSavedStaffCode();
   document.getElementById('apiModal').classList.add('open');
 }
 function openBackupModal() {
@@ -4920,8 +4956,18 @@ function closeModal(id) { document.getElementById(id).classList.remove('open'); 
 
 function saveApiUrl() {
   localStorage.setItem(K_API, document.getElementById('apiUrlInput').value.trim());
-  const tokEl = document.getElementById('apiTokenInput');
-  if (tokEl) localStorage.setItem(K_API_TOKEN, tokEl.value.trim());
+  const nEl = document.getElementById('apiStaffName');
+  const cEl = document.getElementById('apiStaffCode');
+  if (nEl) {
+    const nm = str(nEl.value).toUpperCase();
+    if (nm) localStorage.setItem(K_STAFF_NAME, nm);
+    else localStorage.removeItem(K_STAFF_NAME);
+  }
+  if (cEl) {
+    const cd = str(cEl.value);
+    if (cd) sessionStorage.setItem(K_STAFF_CODE, cd);
+    else sessionStorage.removeItem(K_STAFF_CODE);
+  }
   closeModal('apiModal');
   syncSheet(true);
 }
@@ -4933,12 +4979,46 @@ function clearAddModalFields() {
   });
 }
 
+function commitLocalRecord(rec, isAO, addToPending) {
+  if (isAO) {
+    aoData.unshift(buildPendingAoRow(rec));
+    localStorage.setItem(K_AO, JSON.stringify(aoData));
+    catData.unshift(buildPendingAoCatRow(rec));
+    localStorage.setItem(K_CAT, JSON.stringify(catData));
+  } else {
+    manData.unshift(rec);
+    localStorage.setItem(K_MAN, JSON.stringify(manData));
+  }
+  if (addToPending) {
+    pendingRecords.push(rec);
+    savePendingQueue();
+  }
+  invalidateCatalogCache();
+  updatePill();
+  populateSelects();
+  renderCatalog();
+  renderLori();
+}
+
 async function saveNewRecord() {
   if (isSaveBusy) return;
   const targetTab = document.getElementById('mTab').value;
   const article = str(document.getElementById('mArt').value).toUpperCase();
   const code = str(document.getElementById('mCode').value);
   if (!article || !code) { toast('Isi Article dan Item Code!'); return; }
+
+  const api = getApi();
+  const staffNameEl = document.getElementById('mStaffName');
+  const staffCodeEl = document.getElementById('mStaffCode');
+  const staffName = str(staffNameEl?.value).toUpperCase();
+  const staffCode = str(staffCodeEl?.value);
+
+  if (api && (!staffName || !staffCode)) {
+    toast('Sila isi Nama Staf dan Kod Staf dahulu!');
+    if (!staffName && staffNameEl) staffNameEl.focus();
+    else if (staffCodeEl) staffCodeEl.focus();
+    return;
+  }
 
   const isAO = targetTab === 'Article Out';
   const sizeVal = str(document.getElementById('mSize').value);
@@ -4983,53 +5063,46 @@ async function saveNewRecord() {
     update: dateStr
   };
 
-  if (isAO) {
-    aoData.unshift(buildPendingAoRow(rec));
-    localStorage.setItem(K_AO, JSON.stringify(aoData));
-    catData.unshift(buildPendingAoCatRow(rec));
-    localStorage.setItem(K_CAT, JSON.stringify(catData));
-  } else {
-    manData.unshift(rec);
-    localStorage.setItem(K_MAN, JSON.stringify(manData));
+  if (!api) {
+    commitLocalRecord(rec, isAO, true);
+    clearAddModalFields();
+    closeModal('addModal');
+    toast('Disimpan secara tempatan (tiada URL API ditetapkan).');
+    return;
   }
 
-  pendingRecords.push(rec);
-  savePendingQueue();
-
-  updatePill();
-  populateSelects();
-  renderCatalog();
-  renderLori();
+  localStorage.setItem(K_STAFF_NAME, staffName);
+  sessionStorage.setItem(K_STAFF_CODE, staffCode);
 
   const btn = document.getElementById('btnSaveRecord');
   const origLabel = btn ? btn.textContent : 'Simpan & Hantar ke Sheet';
   isSaveBusy = true;
   if (btn) {
     btn.disabled = true;
-    btn.textContent = 'Menghantar ke Sheet...';
+    btn.textContent = 'Mengesahkan & Menghantar...';
   }
 
   try {
-    const api = getApi();
-    if (!api) {
-      clearAddModalFields();
-      closeModal('addModal');
-      toast('Disimpan secara tempatan (tiada URL API ditetapkan).');
+    await postRecordsToSheet([rec], { staffName, staffCode });
+    commitLocalRecord(rec, isAO, false);
+    clearAddModalFields();
+    closeModal('addModal');
+    toast(`Berjaya disimpan & disahkan (${staffName}) di Google Sheet!`);
+  } catch (e) {
+    const errMsg = e && e.message ? e.message : 'Ralat sambungan';
+    if (e && e.authError) {
+      sessionStorage.removeItem(K_STAFF_CODE);
+      if (staffCodeEl) {
+        staffCodeEl.value = '';
+        staffCodeEl.focus();
+      }
+      toast(errMsg, 3500);
       return;
     }
-
-    const postRes = await postRecordsToSheet([rec]);
-    removeConfirmedPending([rec], postRes);
+    commitLocalRecord(rec, isAO, true);
     clearAddModalFields();
     closeModal('addModal');
-    updatePill();
-    toast('Berjaya disimpan & disahkan di Google Sheet!');
-  } catch (e) {
-    clearAddModalFields();
-    closeModal('addModal');
-    updatePill();
-    const errMsg = e && e.message ? e.message : 'Ralat sambungan';
-    toast(`Disimpan tempatan (belum masuk Sheet: ${errMsg}). Klik Sync untuk cuba semula.`);
+    toast(`Disimpan tempatan (belum masuk Sheet: ${errMsg}). Klik Sync untuk cuba semula.`, 3500);
   } finally {
     if (btn) {
       btn.disabled = false;
