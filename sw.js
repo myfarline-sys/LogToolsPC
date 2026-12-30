@@ -1,3 +1,4 @@
+const CACHE_PREFIX = 'logistics-dt-';
 const CACHE_NAME = 'logistics-dt-v1-41';
 const ASSETS = [
   './',
@@ -19,7 +20,15 @@ function isCacheableResponse(response) {
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(ASSETS))
+      .then(cache => Promise.all(
+        ASSETS.map(asset =>
+          fetch(new Request(asset, { cache: 'no-cache' }))
+            .then(resp => {
+              if (!isCacheableResponse(resp)) throw new Error('Gagal cache: ' + asset);
+              return cache.put(asset, resp);
+            })
+        )
+      ))
       .then(() => self.skipWaiting())
   );
 });
@@ -28,7 +37,9 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
       .then(keys => Promise.all(
-        keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))
+        keys
+          .filter(k => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME)
+          .map(k => caches.delete(k))
       ))
       .then(() => self.clients.claim())
   );
@@ -50,9 +61,9 @@ self.addEventListener('fetch', event => {
   const isHtmlNav = req.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('/index.html');
 
   if (isHtmlNav) {
-    // Network-First untuk halaman HTML supaya kemas kini sentiasa terkini, jatuh ke cache jika offline
+    // Network-First dengan pengesahan pelayan supaya kemas kini GitHub Pages terus dikesan
     event.respondWith(
-      fetch(req)
+      fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
         .then(response => {
           if (isCacheableResponse(response)) {
             const copy = response.clone();
@@ -62,7 +73,11 @@ self.addEventListener('fetch', event => {
           }
           return response;
         })
-        .catch(() => caches.match(req).then(hit => hit || caches.match('./index.html')))
+        .catch(() =>
+          caches.match(req)
+            .then(hit => hit || caches.match('./index.html'))
+            .then(hit => hit || Response.error())
+        )
     );
     return;
   }
@@ -80,9 +95,13 @@ self.addEventListener('fetch', event => {
           }
           return response;
         })
-        .catch(() => cached);
+        .catch(() => cached || Response.error());
 
-      return cached || networkPromise;
+      if (cached) {
+        event.waitUntil(networkPromise.catch(() => {}));
+        return cached;
+      }
+      return networkPromise;
     })
   );
 });
