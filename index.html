@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0a2540">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-  <title>Logistics Toolbox Desktop V1.39 — Logistics Senawang</title>
+  <title>Logistics Toolbox Desktop V1.40 — Logistics Senawang</title>
   <style>
     
     :root {
@@ -989,6 +989,148 @@
 
     .dt-toast.show { opacity: 1; }
 
+    .dt-lori-notice {
+      color: #dc2626;
+      font-weight: 800;
+      font-size: 11.5px;
+      line-height: 1.4;
+      margin-bottom: 10px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      padding: 7px 10px;
+    }
+
+    .dt-qs-meta {
+      font-size: 11px;
+      color: #475569;
+      font-weight: 700;
+      margin: -4px 0 6px;
+    }
+
+    .dt-qs-picks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .dt-qs-pick-btn {
+      background: #e0f2fe;
+      border: 1px solid #7dd3fc;
+      color: #0369a1;
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .dt-qs-pick-btn:hover { background: #bae6fd; }
+
+    .dt-rec-box.warn {
+      background: #fffbeb;
+      border-color: #fbbf24;
+    }
+
+    .dt-rec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .dt-rec-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #a7f3d0;
+    }
+
+    .dt-rec-box.warn .dt-rec-pills { border-top-color: #fcd34d; }
+
+    .dt-lori-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #eff6ff;
+      border: 1px solid #93c5fd;
+      color: #1e40af;
+      border-radius: 7px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .dt-lori-badge.best-pick {
+      background: #059669;
+      border-color: #047857;
+      color: #fff;
+    }
+
+    .dt-lori-badge.under-cap {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .dt-lori-badge.over-cap {
+      background: #fef2f2;
+      border: 1.5px solid #ef4444;
+      color: #b91c1c;
+    }
+
+    .dt-lori-badge.empty-lorry {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+      color: #64748b;
+    }
+
+    .dt-cont-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #f0fdfa;
+      border: 1px solid #5eead4;
+      color: #0f766e;
+      border-radius: 7px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .dt-tag-base {
+      display: inline-block;
+      background: #fef3c7;
+      border: 1px solid #fcd34d;
+      color: #b45309;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 5px;
+      margin-left: 4px;
+    }
+
+    .dt-tag-over {
+      display: inline-block;
+      background: #fee2e2;
+      border: 1px solid #f87171;
+      color: #dc2626;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 5px;
+      margin-left: 4px;
+    }
+
+    tbody tr.dt-row-over td:first-child {
+      border-left: 4px solid #dc2626;
+    }
+
     @media (max-width: 980px) {
       .dt-layout, .dt-split { grid-template-columns: 1fr; }
       .dt-sidebar-sticky {
@@ -1005,7 +1147,7 @@
 <header class="dt-topbar">
   <div class="dt-brand">
     <h1>📦 Logistics Toolbox Desktop</h1>
-    <span class="dt-badge">V1.39</span>
+    <span class="dt-badge">V1.40</span>
     <span class="dt-pill" id="dtCountPill">0 REKOD</span>
   </div>
   <div class="dt-sync-area">
@@ -1179,20 +1321,27 @@
     <section id="page-campuran" class="dt-page">
       <div class="dt-split">
         <div class="dt-card">
-          <div class="dt-card-head"><h2 class="dt-card-title">1. Muatan Campuran</h2></div>
+          <div class="dt-card-head">
+            <h2 class="dt-card-title">1. Muatan Campuran</h2>
+            <span class="dt-load-badge safe" id="mixStatusBadge">SELAMAT</span>
+          </div>
           <div style="margin-bottom:10px;">
             <label>Sasaran Kontena / Lori</label>
-            <select id="mixTarget" class="dt-select" onchange="recalcCampuranOnly()">
-              <option value="40">Kontena 40' / 40'HC (Had 25,000 kg)</option>
-              <option value="20">Kontena 20' Std (Had 25,000 kg)</option>
-              <option value="t5">Lori 5 Tan (Had 5,000 kg)</option>
-              <option value="t10">Lori 10 Tan (Had 10,000 kg)</option>
-              <option value="tr20">Lori 30' / Treler 20' (Had 15,000 kg)</option>
-              <option value="tr40">Treler 40' (Had 24,000 kg)</option>
+            <select id="mixTarget" class="dt-select" onchange="renderCampuran()">
+              <optgroup label="Kontena (Container)">
+                <option value="40">Kontena 40' / 40'HC (Had 25,000 kg)</option>
+                <option value="20">Kontena 20' Std (Had 25,000 kg)</option>
+              </optgroup>
+              <optgroup label="Lori &amp; Treler (Data Article Out)">
+                <option value="t5">Lori 5 Tan (Had 5,000 kg)</option>
+                <option value="t10">Lori 10 Tan (Had 10,000 kg)</option>
+                <option value="tr20">Lori 30' / Treler 20' (Had 15,000 kg)</option>
+                <option value="tr40">Treler 40' (Had 24,000 kg)</option>
+              </optgroup>
             </select>
           </div>
           <div class="dt-search-bar">
-            <input type="text" id="mixSearch" class="dt-input" placeholder="Cari item campuran..." oninput="debounceSearch('mix',renderCampuran)">
+            <input type="text" id="mixSearch" class="dt-input" placeholder="Cari item campuran (cth: PET 100, GT500, GX55)..." oninput="debounceSearch('mix',renderCampuran)">
             <button type="button" class="dt-btn-reset" onclick="resetSearch('mixSearch','mix',renderCampuran)">Reset</button>
           </div>
           <div class="dt-quick-row">
@@ -1202,6 +1351,8 @@
             <button type="button" class="dt-quick-btn" onclick="applyQuickPreset('mixSearch','mix','5.0',renderCampuran)">5.0m (PET)</button>
             <button type="button" class="dt-quick-btn" onclick="applyQuickPreset('mixSearch','mix','PVD',renderCampuran)">PVD</button>
           </div>
+          <div class="dt-qs-meta" id="mixSearchStatus"></div>
+          <div class="dt-qs-picks" id="mixQuickPicks"></div>
           <div id="mixRows"></div>
           <button type="button" class="dt-btn-add" onclick="addMixRow()">+ Tambah Item</button>
           <div id="mixSopBox"></div>
@@ -1236,33 +1387,68 @@
     <section id="page-lori" class="dt-page">
       <div class="dt-split">
         <div class="dt-card">
-          <div class="dt-card-head"><h2 class="dt-card-title">1. Tapis & Kuantiti Lori</h2></div>
+          <div class="dt-card-head">
+            <h2 class="dt-card-title">1. Tapis & Kuantiti Lori</h2>
+            <span id="loriCountBadge" style="font-size:11px;font-weight:800;color:#0369a1;">0 rekod</span>
+          </div>
+          <div class="dt-lori-notice">
+            PENTING : Pastikan panjang setiap Lori bersesuaian dengan Item/Grade/Article
+          </div>
           <div class="dt-search-bar">
-            <input type="text" id="loriSearch" class="dt-input" placeholder="Cari Article, Code, Saiz..." oninput="debounceSearch('lori',renderLori)">
+            <input type="text" id="loriSearch" class="dt-input" placeholder="Cari Article, Code, Saiz, Lori (cth: PET400/50, 5 Tan)..." oninput="debounceSearch('lori',onLoriSearchInput)">
             <button type="button" class="dt-btn-reset" onclick="resetLoriFilters()">Reset</button>
           </div>
           <div class="dt-quick-row">
             <span class="dt-quick-lbl">Pantas:</span>
-            <button type="button" class="dt-quick-btn" onclick="setQuickQuery('loriSearch','4.0',renderLori)">4.0m (KE)</button>
-            <button type="button" class="dt-quick-btn" onclick="setQuickQuery('loriSearch','4.5',renderLori)">4.5m (ENM)</button>
-            <button type="button" class="dt-quick-btn" onclick="setQuickQuery('loriSearch','5.0',renderLori)">5.0m (PET)</button>
-            <button type="button" class="dt-quick-btn" onclick="setQuickQuery('loriSearch','PVD',renderLori)">PVD</button>
+            <button type="button" class="dt-quick-btn" onclick="setQuickQuery('loriSearch','4.0',onLoriSearchInput)">4.0m (KE)</button>
+            <button type="button" class="dt-quick-btn" onclick="setQuickQuery('loriSearch','4.5',onLoriSearchInput)">4.5m (ENM)</button>
+            <button type="button" class="dt-quick-btn" onclick="setQuickQuery('loriSearch','5.0',onLoriSearchInput)">5.0m (PET)</button>
+            <button type="button" class="dt-quick-btn" onclick="setQuickQuery('loriSearch','PVD',onLoriSearchInput)">PVD</button>
           </div>
           <div class="dt-grid-2">
-            <div><label>Article</label><select id="loriArt" class="dt-select" onchange="renderLori()"></select></div>
-            <div><label>Kuantiti (Unit)</label><input type="number" id="loriQty" class="dt-input-yellow" min="1" oninput="renderLori()"></div>
+            <div><label>1. Article</label><select id="loriArt" class="dt-select" onchange="onLoriArticleChange()"></select></div>
+            <div><label>2. Saiz</label><select id="loriSize" class="dt-select" onchange="renderLori()"><option value="">Semua Saiz</option></select></div>
+          </div>
+          <div class="dt-grid-2">
+            <div><label>3. Kuantiti (Unit)</label><input type="number" id="loriQty" class="dt-input-yellow" min="1" placeholder="cth: 15" oninput="renderLori()"></div>
+            <div>
+              <label>4. Tapis Lori / Kontena</label>
+              <select id="loriTruckFilter" class="dt-select" onchange="renderLori()">
+                <option value="ALL">Semua Lori &amp; Kontena</option>
+                <optgroup label="Lori &amp; Treler">
+                  <option value="t1">Lori 1 Tan (1,000 kg)</option>
+                  <option value="t3">Lori 3 Tan (3,000 kg)</option>
+                  <option value="t5">Lori 5 Tan (5,000 kg)</option>
+                  <option value="t10">Lori 10 Tan (10,000 kg)</option>
+                  <option value="tr20">Lori 30' / Treler 20' (15,000 kg)</option>
+                  <option value="tr40">Treler 40' (24,000 kg)</option>
+                </optgroup>
+                <optgroup label="Kontena (Container)">
+                  <option value="c20">Kontena - 20' (25,000 kg)</option>
+                  <option value="c40">Kontena - 40'HC (25,000 kg)</option>
+                </optgroup>
+              </select>
+            </div>
           </div>
           <div id="loriRecBox" class="dt-rec-box" style="display:none;">
-            <div style="font-size:11px;font-weight:800;color:#047857;">CADANGAN LORI</div>
+            <div class="dt-rec-head">
+              <div style="font-size:11px;font-weight:800;color:#047857;" id="loriRecTag">✅ JENIS LORI CADANGAN</div>
+              <button type="button" class="dt-wa-btn" style="padding:4px 8px;font-size:11px;" onclick="copyLoriRecWA()">📋 Salin WA</button>
+            </div>
             <div style="font-size:17px;font-weight:900;color:#064e3b;margin:4px 0;" id="loriRecTitle">-</div>
-            <div style="font-size:12px;" id="loriRecDesc">-</div>
+            <div style="font-size:12px;line-height:1.45;" id="loriRecDesc">-</div>
+            <div class="dt-rec-pills" id="loriRecPills"></div>
+            <div id="loriRecAlerts"></div>
           </div>
         </div>
         <div class="dt-card">
-          <div class="dt-card-head"><h2 class="dt-card-title">2. Jadual Article Out (Lajur G–L)</h2></div>
+          <div class="dt-card-head">
+            <h2 class="dt-card-title">2. Jadual Article Out &amp; Rujukan Lori</h2>
+            <span style="font-size:11px;color:#0284c7;font-weight:700;">💡 Klik baris untuk kira lori</span>
+          </div>
           <div class="dt-table-wrap">
             <table>
-              <thead><tr><th>Loading</th><th>Article</th><th>Code</th><th>Saiz</th><th>GW</th><th>Lori / Treler (G–L)</th></tr></thead>
+              <thead><tr><th>Loading</th><th>Article</th><th>Code</th><th>Saiz</th><th>GW</th><th>Lori / Treler &amp; Kontena</th></tr></thead>
               <tbody id="loriBody"></tbody>
             </table>
           </div>
@@ -1687,28 +1873,183 @@ const SEED_LK = [
   { tarikh: '2026-11-27', kod: 'PVD (Standard Pallet)', saiz: '1.1m x 1.1m', kenderaan: "Lori 40'", kombinasi: '20 pallet x 22 roll (Tinggi 2.2m)', jumlahRoll: 440, catatan: 'Max Lori 40\' = 20 pallet (440 roll)', isMasterRule: true }
 ];
 
+const SEED_ARTICLE_OUT = [
+  {
+    id: '',
+    article: 'PET400/50',
+    code: 'SPET400 008 500 100',
+    size: '5.0m x 100m',
+    gw: 372,
+    totalWeight: 7440,
+    trucks: { t1: null, t3: null, t5: 20, t10: null, tr20: null, tr40: null },
+    c20: 30,
+    c40: 60,
+    loadingTime: '30/10/2026',
+    note: 'Single'
+  },
+  {
+    id: '',
+    article: 'SFM1000G',
+    code: 'SSFM1000G 000 380 040',
+    size: '3.8m x 40m',
+    gw: 0,
+    totalWeight: null,
+    trucks: { t1: null, t3: null, t5: 15, t10: null, tr20: null, tr40: null },
+    c20: null,
+    c40: null,
+    loadingTime: '17/11/2026',
+    note: 'Single'
+  },
+  {
+    id: '',
+    article: 'TS10 00R',
+    code: 'Non Woven • 125g/m²',
+    size: '4m x 300m',
+    gw: 160,
+    totalWeight: null,
+    trucks: { t1: null, t3: null, t5: 28, t10: null, tr20: null, tr40: null },
+    c20: 20,
+    c40: 60,
+    sourceTab: 'SA (Internal)',
+    isEstimate: true,
+    loadingTime: '-',
+    note: 'Estimate (SA (Internal))'
+  },
+  {
+    id: '',
+    article: 'TS20',
+    code: 'Non Woven • 125g/m²',
+    size: '4m x 250m',
+    gw: 135,
+    totalWeight: null,
+    trucks: { t1: null, t3: null, t5: 33, t10: null, tr20: null, tr40: null },
+    c20: 20,
+    c40: 60,
+    sourceTab: 'SA (Internal)',
+    isEstimate: true,
+    loadingTime: '-',
+    note: 'Estimate (SA (Internal))'
+  }
+];
+
+const TRUCK_META = [
+  { key: 't1', label: 'Lori 1 Tan', short: '1T', rank: 1, limitKg: 1000 },
+  { key: 't3', label: 'Lori 3 Tan', short: '3T', rank: 2, limitKg: 3000 },
+  { key: 't5', label: 'Lori 5 Tan', short: '5T', rank: 3, limitKg: 5000 },
+  { key: 't10', label: 'Lori 10 Tan', short: '10T', rank: 4, limitKg: 10000 },
+  { key: 'tr20', label: "Lori 30' / Treler 20'", short: "30'", rank: 5, limitKg: 15000 },
+  { key: 'tr40', label: "Treler 40'", short: "40'", rank: 6, limitKg: 24000 }
+];
+
+const EXTRA_SIZES_BY_ARTICLE = {
+  'PET400/50': ['5.0m x 100m', '5.0m x 140m', '5.0m x 160m']
+};
+
 const MIX_COLORS = ['#0284c7', '#10b981', '#8b5cf6', '#f59e0b', '#ec4899'];
 
-let catData = [], fabData = [], aoData = [], lkData = [], manData = [], pendingRecords = [];
+let catData = [], fabData = [], baseAoData = [], aoData = [], lkData = [], manData = [], pendingRecords = [];
 let gabRows = [{ qty: 20, key: '' }, { qty: 15, key: '' }];
-let mixRows = [{ qty: 20, key: '' }, { qty: 10, key: '' }];
+let mixRows = [{ qty: 20, key: '', itemRef: null }, { qty: 10, key: '', itemRef: null }];
 let kombFilter = 'ALL';
 let isSyncBusy = false;
 let isSaveBusy = false;
+let lastLoriRecText = '';
 
 const str = v => (v === null || v === undefined) ? '' : String(v).trim();
 const num = v => {
+  if (v === null || v === undefined || v === '' || v === '-') return null;
   if (typeof v === 'number') return Number.isFinite(v) ? v : null;
   const raw = str(v);
-  if (!raw) return null;
-  // Tolak tarikh (yyyy-mm-dd / dd/mm/yyyy), dimensi (x/×), pecahan/nisbah (/), atau teks biasa
-  if (/^\d{1,4}[\/\-]\d{1,2}[\/\-]\d{1,4}/.test(raw)) return null;
-  if (/[x×\/]/i.test(raw)) return null;
-  // Buang tanda anggaran di depan (~ / ±) dan koma ribuan yang sah sahaja
-  const cleaned = raw.replace(/^[~≈±]\s*/, '').replace(/(\d),(?=\d{3}(?:\D|$))/g, '$1');
-  const m = cleaned.match(/^(-?(?:\d+(?:\.\d+)?|\.\d+))\s*(kg|kgs|g|m|mm|cm|pcs|pc|unit|units|roll|rolls|pallet|pallets|ctn|ctns|bag|bags|set|sets|box|boxes|drum|drums|nos)?\.?$/i);
-  return m ? parseFloat(m[1]) : null;
+  if (!raw || raw === '-') return null;
+  if (/^\d{1,4}[\/\-]\d{1,2}[\/\-]\d{1,4}$/.test(raw)) return null;
+  const m = raw.replace(/,/g, '').match(/-?\d+(?:\.\d+)?/);
+  return m ? parseFloat(m[0]) : null;
 };
+const normMatchToken = s => str(s).toLowerCase().replace(/[^a-z0-9]/g, '');
+const normSizeKey = s => str(s).toLowerCase().replace(/\s+/g, '');
+const isDateLikeCell = val => {
+  const s = str(val);
+  if (!s) return false;
+  return /^\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}$/.test(s) || /^\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}(?:T.*)?$/.test(s);
+};
+
+function parseRecordDateScore(dStr) {
+  const s = str(dStr);
+  if (!s || s === '-') return 0;
+  let m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+  if (m) {
+    let yr = parseInt(m[3], 10);
+    if (yr < 100) yr += 2000;
+    return new Date(yr, parseInt(m[2], 10) - 1, parseInt(m[1], 10)).getTime() || 0;
+  }
+  m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+  if (m) {
+    return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10)).getTime() || 0;
+  }
+  const parsed = Date.parse(s);
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
+function isMuatanAsasRow(r) {
+  if (!r) return false;
+  const lt = normH(r.loadingTime);
+  const nt = normH(r.note);
+  return lt.includes('muatan asas') || nt.includes('muatan asas');
+}
+
+function getLatestDateFromRows(rows) {
+  let bestScore = 0;
+  let bestStr = '';
+  rows.forEach(r => {
+    if (isMuatanAsasRow(r)) return;
+    if (r.loadingTime && r.loadingTime !== '-') {
+      const sc = parseRecordDateScore(r.loadingTime);
+      if (sc >= bestScore) {
+        bestScore = sc;
+        bestStr = r.loadingTime;
+      }
+    }
+  });
+  return bestStr;
+}
+
+function getEffectiveContainerCap(r) {
+  let c20 = (r && r.c20 && r.c20 > 0) ? r.c20 : null;
+  let c40 = (r && r.c40 && r.c40 > 0) ? r.c40 : null;
+  let gw = (r && r.gw && r.gw > 0) ? r.gw : null;
+  let source = (c20 || c40) ? (r.sheet || 'Article Out') : '';
+
+  if ((!c20 || !c40 || !gw) && r) {
+    const rArtNorm = normMatchToken(r.article);
+    const rCodeNorm = normMatchToken(r.code);
+    const rSizeNorm = normSizeKey(r.size);
+    const candidates = allCatalog()
+      .filter(cat => cat !== r && !isAoTabName(cat.sheet) && ((cat.c20 > 0) || (cat.c40 > 0) || (cat.gw > 0)))
+      .sort((a, b) => {
+        const score = x => normH(x.sheet).includes('woven') ? 0 : (x.sheet === 'MANUAL' || normH(x.sheet) === 'rekod app' ? 1 : 2);
+        return score(a) - score(b);
+      });
+
+    for (const cat of candidates) {
+      const catArtNorm = normMatchToken(cat.article);
+      const catCodeNorm = normMatchToken(cat.code);
+      const catSizeNorm = normSizeKey(cat.size);
+      const artMatch = rArtNorm && catArtNorm && rArtNorm === catArtNorm;
+      const codeMatch = rCodeNorm && catCodeNorm && rCodeNorm.length >= 4 && (
+        rCodeNorm === catCodeNorm || rCodeNorm.startsWith(catCodeNorm) || catCodeNorm.startsWith(rCodeNorm)
+      );
+      const sizeMatch = !rSizeNorm || !catSizeNorm || rSizeNorm === catSizeNorm;
+      if ((artMatch && sizeMatch) || (codeMatch && sizeMatch)) {
+        if (!c20 && cat.c20 > 0) c20 = cat.c20;
+        if (!c40 && cat.c40 > 0) c40 = cat.c40;
+        if (!gw && cat.gw > 0) gw = cat.gw;
+        if (!source && (c20 || c40)) source = cat.sheet;
+        if (c20 && c40 && gw) break;
+      }
+    }
+  }
+  return { c20, c40, gw, source };
+}
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&' + 'amp;',
   '<': '&' + 'lt;',
@@ -1930,16 +2271,20 @@ function resetSearch(inputId, mode, renderFn) {
   cancelAllSearchDebounces();
   const el = document.getElementById(inputId);
   if (el) el.value = '';
-  const list = validItems();
   if (mode === 'gab') {
+    const list = validItems();
     gabRows.forEach((r, idx) => {
       const it = list[idx] || list[0];
       if (it) r.key = getItemKey(it);
     });
   } else if (mode === 'mix') {
+    const { masterItems, targetMode } = getCampuranUniqueFiltered();
     mixRows.forEach((r, idx) => {
-      const it = list[idx] || list[0];
-      if (it) r.key = getItemKey(it);
+      const it = masterItems[idx] || masterItems[0];
+      if (it) {
+        r.key = getMultiItemKey(it, targetMode);
+        r.itemRef = it;
+      }
     });
   }
   if (typeof renderFn === 'function') renderFn();
@@ -1950,15 +2295,18 @@ function applyQuickPreset(inputId, mode, queryText, renderFn) {
   cancelAllSearchDebounces();
   const el = document.getElementById(inputId);
   if (el) el.value = queryText;
-  const q = queryText.toLowerCase();
-  const list = validItems();
-  const matched = list.filter(r => `${r.article} ${r.code} ${r.size}`.toLowerCase().includes(q));
-  if (matched.length) {
-    const firstKey = getItemKey(matched[0]);
-    if (mode === 'gab' && gabRows.length) {
-      gabRows[gabRows.length - 1].key = firstKey;
-    } else if (mode === 'mix' && mixRows.length) {
-      mixRows[mixRows.length - 1].key = firstKey;
+  if (mode === 'gab') {
+    const q = queryText.toLowerCase();
+    const list = validItems();
+    const matched = list.filter(r => `${r.article} ${r.code} ${r.size}`.toLowerCase().includes(q));
+    if (matched.length && gabRows.length) {
+      gabRows[gabRows.length - 1].key = getItemKey(matched[0]);
+    }
+  } else if (mode === 'mix') {
+    const { filtered, targetMode } = getCampuranUniqueFiltered();
+    if (filtered.length && mixRows.length) {
+      mixRows[mixRows.length - 1].key = getMultiItemKey(filtered[0], targetMode);
+      mixRows[mixRows.length - 1].itemRef = filtered[0];
     }
   }
   if (typeof renderFn === 'function') renderFn();
@@ -1968,7 +2316,12 @@ function resetLoriFilters() {
   cancelAllSearchDebounces();
   document.getElementById('loriSearch').value = '';
   document.getElementById('loriArt').value = '';
+  populateLoriSizes();
+  const szEl = document.getElementById('loriSize');
+  if (szEl) szEl.value = '';
   document.getElementById('loriQty').value = '';
+  const tfEl = document.getElementById('loriTruckFilter');
+  if (tfEl) tfEl.value = 'ALL';
   renderLori();
   toast('Penapis lori direset.');
 }
@@ -2092,8 +2445,9 @@ function buildPendingAoCatRow(rec) {
     code: str(rec.code) || str(rec.article),
     size: str(rec.size),
     gw: rec.gw ?? null,
-    c20: null,
-    c40: null,
+    c20: rec.c20 ?? null,
+    c40: rec.c40 ?? null,
+    trucks: rec.trucks || null,
     note: str(rec.note || rec.packing),
     update: normalizeDateKey(rec.update) || rec.gToLSummary || '-'
   };
@@ -2103,8 +2457,8 @@ function reconcilePendingWithSyncedSheet(pruneConfirmed = false) {
   if (!Array.isArray(pendingRecords)) pendingRecords = [];
   if (!pendingRecords.length) return;
 
-  const syncedAoIds = new Set(aoData.map(r => str(r.id)).filter(Boolean));
-  const syncedAoSigs = new Set(aoData.map(r => getAoSignature(r)).filter(Boolean));
+  const syncedAoIds = new Set(baseAoData.map(r => str(r.id)).filter(Boolean));
+  const syncedAoSigs = new Set(baseAoData.map(r => getAoSignature(r)).filter(Boolean));
 
   const syncedAppRows = catData.filter(r => normH(r.sheet) === 'rekod app');
   const syncedAppIds = new Set(syncedAppRows.map(r => str(r.id)).filter(Boolean));
@@ -2139,7 +2493,7 @@ function reconcilePendingWithSyncedSheet(pruneConfirmed = false) {
     if (isAoTabName(rec.targetTab || rec.sheet)) {
       const sig = getAoSignature(rec);
       if (!((recId && syncedAoIds.has(recId)) || (sig && syncedAoSigs.has(sig)))) {
-        aoData.unshift(buildPendingAoRow(rec));
+        baseAoData.unshift(buildPendingAoRow(rec));
         if (recId) syncedAoIds.add(recId);
         if (sig) syncedAoSigs.add(sig);
       }
@@ -2226,11 +2580,12 @@ function allCatalog() {
 function loadCache() {
   catData = safeParse(K_CAT, []);
   fabData = safeParse(K_FAB, null) || SEED_FAB;
-  aoData = safeParse(K_AO, []);
+  baseAoData = safeParse(K_AO, []);
   lkData = safeParse(K_LK, null) || SEED_LK;
   manData = safeParse(K_MAN, []);
   pendingRecords = safeParse(K_PENDING, []);
   reconcilePendingWithSyncedSheet(false);
+  rebuildAoData();
   invalidateCatalogCache();
   const ls = localStorage.getItem(K_SYNC);
   if (ls) document.getElementById('dtLastSync').textContent = 'Sync terakhir: ' + new Date(ls).toLocaleString('ms-MY');
@@ -2420,7 +2775,7 @@ function parseUpcomingSaRows(sheetName, rows) {
     let grade = idxGrade !== -1 ? str(r[idxGrade]) : '';
     const codeVal = idxCode !== -1 ? str(r[idxCode]) : '';
     if (!grade) {
-      grade = codeVal || r.map(str).find(v => v && num(v) === null) || str(r[0]);
+      grade = codeVal || r.map(str).find(v => v && /[a-z]/i.test(v)) || str(r[0]);
     }
     if (!grade) continue;
 
@@ -2456,6 +2811,289 @@ function parseUpcomingSaRows(sheetName, rows) {
   return out;
 }
 
+function mapSaCatalogToLoriRows(saItems) {
+  return (saItems || []).map(item => {
+    const catLabel = str(item.category || '');
+    const rawCode = str(item.grade || item.code || item.article || 'Non Woven');
+    const gradeName = rawCode.replace(/\s*\([^)]+\)\s*$/, '').trim() || rawCode;
+    const gwVal = num(item.gw) || 0;
+    const estLori5 = gwVal > 0 ? Math.max(1, Math.floor(4500 / gwVal)) : null;
+    return {
+      id: '',
+      article: gradeName,
+      code: catLabel ? `${catLabel}${item.mass ? ' • ' + item.mass + 'g/m²' : ''}` : gradeName,
+      size: str(item.size || ''),
+      gw: gwVal || null,
+      totalWeight: null,
+      trucks: item.trucks || (estLori5 ? { t5: estLori5 } : null),
+      c20: item.c20 || null,
+      c40: item.c40 || null,
+      sourceTab: 'SA (Internal)',
+      isEstimate: true,
+      loadingTime: item.update || '-',
+      note: 'Estimate (SA (Internal))'
+    };
+  });
+}
+
+function rebuildAoData() {
+  const merged = Array.isArray(baseAoData) ? [...baseAoData] : [];
+  const saFromCat = catData.filter(r => normH(r.sheet).includes('sa (internal)'));
+  if (saFromCat.length > 0) {
+    const mappedSa = mapSaCatalogToLoriRows(saFromCat);
+    const existingKeys = new Set(
+      merged.map(x => `${str(x.article).toLowerCase()}|${str(x.code).toLowerCase()}|${str(x.size).toLowerCase()}`)
+    );
+    mappedSa.forEach(item => {
+      const k = `${str(item.article).toLowerCase()}|${str(item.code).toLowerCase()}|${str(item.size).toLowerCase()}`;
+      if (!existingKeys.has(k)) {
+        existingKeys.add(k);
+        merged.push(item);
+      }
+    });
+  }
+  aoData = merged.length > 0 ? merged : [...SEED_ARTICLE_OUT];
+}
+
+function parseArticleOutRows(sheetName, rows) {
+  let hIdx = 2;
+  const col = {
+    loadingTime: 0, article: 1, code: 2, size: 3, gw: 4, totalWeight: 5,
+    t1: 6, t3: 7, t5: 8, t10: 9, tr20: 10, tr40: 11, note: 12,
+    c20: -1, c40: -1, recId: -1
+  };
+
+  let matchedHeader = false;
+  for (let i = 0; i < Math.min(rows.length, 8); i++) {
+    const lower = rows[i].map(normH);
+    if (lower.includes('article') && (lower.includes('item code') || lower.some(h => h.includes('tan') || h === '1t' || h === '5t'))) {
+      hIdx = i;
+      matchedHeader = true;
+      lower.forEach((h, idx) => {
+        if (h.includes('loading')) col.loadingTime = idx;
+        else if (h === 'article') col.article = idx;
+        else if (h === 'item code' || h === 'code') col.code = idx;
+        else if (h === 'size' || h.includes('saiz')) col.size = idx;
+        else if (h.includes('gw')) col.gw = idx;
+        else if (h.includes('total weight')) col.totalWeight = idx;
+        else if (h.includes('1 tan') || h === '1t') col.t1 = idx;
+        else if (h.includes('3 tan') || h === '3t') col.t3 = idx;
+        else if (h.includes('5 tan') || h === '5t') col.t5 = idx;
+        else if (h.includes('10 tan') || h === '10t') col.t10 = idx;
+        else if (h.includes('kontena') || h.includes('container')) {
+          if (h.includes("20'") || h.includes('20ft') || h.includes('20')) col.c20 = idx;
+          else if (h.includes("40'") || h.includes('40hc') || h.includes('40')) col.c40 = idx;
+        }
+        else if (h.includes("30'") || ((h.includes('lori') || h.includes('treler')) && (h.includes("20'") || h.includes('20ft')))) col.tr20 = idx;
+        else if (h.includes('treler') || h === "40'" || (h.includes('lori') && h.includes("40'"))) col.tr40 = idx;
+        else if (h.includes('note') || h === 'nota') col.note = idx;
+        else if (h === 'record_id' || h === 'record id' || h === 'rec_id') col.recId = idx;
+      });
+      break;
+    }
+  }
+  if (!matchedHeader) hIdx = findHeaderIdx(rows, 8);
+
+  const truckCols = [
+    { key: 't1', idx: col.t1 },
+    { key: 't3', idx: col.t3 },
+    { key: 't5', idx: col.t5 },
+    { key: 't10', idx: col.t10 },
+    { key: 'tr20', idx: col.tr20 },
+    { key: 'tr40', idx: col.tr40 }
+  ];
+
+  const aoOut = [];
+  const catOut = [];
+
+  for (let i = hIdx + 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r) continue;
+    const art = str(r[col.article]);
+    const code = str(r[col.code]);
+    if (!art && !code) continue;
+    if (normH(art) === 'article') continue;
+
+    const size = str(r[col.size]);
+    const gw = num(r[col.gw]);
+    const totalWeight = num(r[col.totalWeight]);
+    let loadingTime = str(r[col.loadingTime]);
+    let note = str(r[col.note]);
+
+    const trucks = { t1: null, t3: null, t5: null, t10: null, tr20: null, tr40: null };
+    truckCols.forEach(tc => {
+      const rawVal = str(r[tc.idx]);
+      if (!rawVal) return;
+      if (isDateLikeCell(rawVal)) {
+        if (!loadingTime) loadingTime = rawVal;
+      } else {
+        const q = num(rawVal);
+        if (q !== null && q > 0) trucks[tc.key] = q;
+        else if (!note) note = rawVal;
+      }
+    });
+
+    const rawC20 = col.c20 !== -1 ? num(r[col.c20]) : null;
+    const rawC40 = col.c40 !== -1 ? num(r[col.c40]) : null;
+    const c20 = rawC20 !== null && rawC20 > 0 ? rawC20 : null;
+    const c40 = rawC40 !== null && rawC40 > 0 ? rawC40 : null;
+    const recId = col.recId !== -1 && r[col.recId] !== undefined ? str(r[col.recId]) : (r.length > 15 ? str(r[15]) : '');
+
+    const finalArt = art || code.split(' ')[0];
+    const finalCode = code || art;
+
+    aoOut.push({
+      id: recId,
+      loadingTime,
+      article: finalArt,
+      code: finalCode,
+      size,
+      gw,
+      totalWeight,
+      trucks,
+      c20,
+      c40,
+      note
+    });
+
+    const gToL = TRUCK_META
+      .filter(tm => trucks[tm.key] > 0)
+      .map(tm => `${tm.short}:${trucks[tm.key]}`)
+      .join(' • ');
+
+    catOut.push({
+      id: recId,
+      sheet: sheetName,
+      article: finalArt,
+      code: finalCode,
+      size,
+      gw,
+      c20,
+      c40,
+      trucks,
+      note,
+      update: loadingTime || gToL || '-'
+    });
+  }
+
+  return { aoOut, catOut };
+}
+
+function parseSaSheetRows(sheetName, rows) {
+  const out = [];
+  let offset = 0, hIdx = 0;
+  let dateCol = -1;
+  for (let i = 0; i < Math.min(rows.length, 8); i++) {
+    const low = rows[i].map(normH);
+    const dIdx = low.findIndex(h => h === 'date' || h === 'update' || h === 'tarikh' || h.includes('tarikh') || h.includes('update'));
+    if (dIdx !== -1 && dateCol === -1) dateCol = dIdx;
+    const idx = low.indexOf('category');
+    if (idx !== -1) { hIdx = i; offset = idx; break; }
+  }
+  for (let i = hIdx + 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r || r.every(c => !str(c))) continue;
+    const cat = str(r[offset]);
+    const grade = str(r[offset + 1]);
+    const mass = num(r[offset + 2]);
+    const wid = num(r[offset + 4]);
+    const len = num(r[offset + 5]);
+    const size = str(r[offset + 6]);
+    const gw = num(r[offset + 8]);
+    const c20 = num(r[offset + 9]);
+    const c40 = num(r[offset + 11]);
+    const upd = dateCol !== -1 ? str(r[dateCol]) : str(r[offset + 14]);
+    if (normH(cat) === 'category' || normH(grade) === 'grade') continue;
+    if (grade || size || cat) {
+      const estLori5 = gw && gw > 0 ? Math.max(1, Math.floor(4500 / gw)) : null;
+      const primaryGrade = grade || cat || 'Non Woven';
+      out.push({
+        sheet: sheetName,
+        category: cat || 'Non Woven',
+        article: primaryGrade,
+        code: cat ? `${primaryGrade} (${cat})` : primaryGrade,
+        grade: primaryGrade,
+        size: size || (wid && len ? `${wid}m x ${len}m` : ''),
+        mass,
+        gw,
+        c20,
+        c40,
+        trucks: estLori5 ? { t5: estLori5 } : null,
+        update: upd || '-'
+      });
+    }
+  }
+  return out;
+}
+
+function parseNwWovenRows(sheetName, rows) {
+  const out = [];
+  let hIdx = 2;
+  const col = {
+    article: 0, code: 1, size: 2, sub: 3, len: 4, wid: -1, mass: 6, gw: 7,
+    c20: 8, c40: 9, lori20: -1, treler40: -1, sus40: 10, sus20: 11, upd: 12
+  };
+  for (let i = 0; i < Math.min(rows.length, 8); i++) {
+    const lower = rows[i].map(normH);
+    if (lower.includes('article')) {
+      hIdx = i;
+      lower.forEach((h, idx) => {
+        if (h === 'article') col.article = idx;
+        else if (h === 'item code') col.code = idx;
+        else if (h === 'size') col.size = idx;
+        else if (h === 'code') col.sub = idx;
+        else if (h.includes('length')) col.len = idx;
+        else if (h.includes('width')) col.wid = idx;
+        else if (h.includes('mass')) col.mass = idx;
+        else if (h.includes('gw')) col.gw = idx;
+        else if (h.includes("20'") && !h.includes('lori') && !h.includes('susunan')) col.c20 = idx;
+        else if (h.includes("40'") && !h.includes('lori') && !h.includes('susunan')) col.c40 = idx;
+        else if (h.includes('lori') && (h.includes("20'") || h.includes("30'"))) col.lori20 = idx;
+        else if (h.includes('treler') || (h.includes('lori') && h.includes("40'"))) col.treler40 = idx;
+        else if (h.includes('susunan 40')) col.sus40 = idx;
+        else if (h.includes('susunan 20')) col.sus20 = idx;
+        else if (h === 'update' || h === 'date' || h === 'tarikh') col.upd = idx;
+      });
+      break;
+    }
+  }
+  for (let i = hIdx + 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r) continue;
+    const art = str(r[col.article]);
+    const itemCode = str(r[col.code]);
+    const sub = col.sub !== -1 ? str(r[col.sub]) : '';
+    if (!art && !itemCode) continue;
+    if (normH(art) === 'article') continue;
+
+    let sizeStr = col.size !== -1 ? str(r[col.size]) : '';
+    const lenVal = col.len !== -1 ? num(r[col.len]) : null;
+    const widVal = col.wid !== -1 ? num(r[col.wid]) : null;
+    if (!sizeStr && lenVal && widVal) sizeStr = `${lenVal}m x ${widVal}m`;
+
+    const lori20 = col.lori20 !== -1 ? num(r[col.lori20]) : null;
+    const treler40 = col.treler40 !== -1 ? num(r[col.treler40]) : null;
+    const trucks = {};
+    if (lori20 > 0) trucks.tr20 = lori20;
+    if (treler40 > 0) trucks.tr40 = treler40;
+
+    out.push({
+      sheet: sheetName,
+      article: art || itemCode,
+      code: itemCode || (sub ? `${art} (${sub})` : art),
+      size: sizeStr,
+      gw: num(r[col.gw]),
+      c20: num(r[col.c20]),
+      c40: num(r[col.c40]),
+      trucks: Object.keys(trucks).length ? trucks : null,
+      susunan40: col.sus40 !== -1 ? str(r[col.sus40]) : '',
+      susunan20: col.sus20 !== -1 ? str(r[col.sus20]) : '',
+      update: col.upd !== -1 ? (str(r[col.upd]) || '-') : '-'
+    });
+  }
+  return out;
+}
+
 function parseRowsBySheet(sheetName, rows) {
   if (!Array.isArray(rows) || rows.length < 2) return;
   const sLow = normH(sheetName);
@@ -2480,53 +3118,9 @@ function parseRowsBySheet(sheetName, rows) {
   }
 
   if (sLow.includes('article out')) {
-    const hIdx = findHeaderIdx(rows, 8);
-    const aoRows = rows.slice(hIdx + 1).filter(r => r && (str(r[1]) || str(r[2])));
-
-    aoData = aoRows.map(r => ({
-      id: r.length > 15 ? str(r[15]) : '',
-      loadingTime: str(r[0]),
-      article: str(r[1]),
-      code: str(r[2]),
-      size: str(r[3]),
-      gw: num(r[4]),
-      totalWeight: num(r[5]),
-      trucks: {
-        t1: num(r[6]),
-        t3: num(r[7]),
-        t5: num(r[8]),
-        t10: num(r[9]),
-        tr20: num(r[10]),
-        tr40: num(r[11])
-      },
-      note: str(r[12])
-    }));
-
-    const aoCat = aoRows.map(r => {
-      const gToL = [
-        num(r[6]) ? `1T:${num(r[6])}` : '',
-        num(r[7]) ? `3T:${num(r[7])}` : '',
-        num(r[8]) ? `5T:${num(r[8])}` : '',
-        num(r[9]) ? `10T:${num(r[9])}` : '',
-        num(r[10]) ? `30':${num(r[10])}` : '',
-        num(r[11]) ? `40':${num(r[11])}` : ''
-      ].filter(Boolean).join(' • ');
-
-      return {
-        id: r.length > 15 ? str(r[15]) : '',
-        sheet: sheetName,
-        article: str(r[1]) || str(r[2]),
-        code: str(r[2]) || str(r[1]),
-        size: str(r[3]),
-        gw: num(r[4]),
-        c20: null,
-        c40: null,
-        note: str(r[12]),
-        update: str(r[0]) || gToL || '-'
-      };
-    });
-
-    catData = catData.filter(x => x.sheet !== sheetName).concat(aoCat);
+    const { aoOut, catOut } = parseArticleOutRows(sheetName, rows);
+    baseAoData = aoOut;
+    catData = catData.filter(x => x.sheet !== sheetName).concat(catOut);
     return;
   }
 
@@ -2537,6 +3131,10 @@ function parseRowsBySheet(sheetName, rows) {
     parsed = parseEnquiryRows(sheetName, rows);
   } else if (sLow.includes('upcoming')) {
     parsed = parseUpcomingSaRows(sheetName, rows);
+  } else if (sLow.includes('sa (internal)') || sLow === 'sa') {
+    parsed = parseSaSheetRows(sheetName, rows);
+  } else if (sLow.includes('nw') || sLow.includes('woven')) {
+    parsed = parseNwWovenRows(sheetName, rows);
   } else {
     const hIdx = findHeaderIdx(rows, 15);
     const headers = rows[hIdx].map(normH);
@@ -2700,12 +3298,14 @@ async function syncSheet(notify = false) {
     const json = await resp.json();
     if (!json.ok || !json.sheets) throw new Error(json.error || 'Respons tidak sah');
     catData = [];
+    baseAoData = [];
     Object.keys(json.sheets).forEach(s => parseRowsBySheet(s, json.sheets[s]));
     reconcilePendingWithSyncedSheet(true);
+    rebuildAoData();
     invalidateCatalogCache();
     const now = new Date().toISOString();
     localStorage.setItem(K_CAT, JSON.stringify(catData));
-    localStorage.setItem(K_AO, JSON.stringify(aoData));
+    localStorage.setItem(K_AO, JSON.stringify(baseAoData));
     localStorage.setItem(K_LK, JSON.stringify(lkData));
     localStorage.setItem(K_SYNC, now);
     dot.className = pendingRecords.length ? 'dt-dot' : 'dt-dot live';
@@ -2886,7 +3486,7 @@ function copyEstimatorWA() {
   const res20SubEl = document.getElementById('res20Sub');
   const modeTxt = document.getElementById('dtMatchBadge').textContent.trim();
   const wLine = gw ? `\nAngg. Berat 40'HC: *${((num(res40El.textContent) || 0) * gw).toLocaleString()} kg*` : '';
-  copyWA(`*RINGKASAN ANGGARAN SAIZ (DESKTOP V1.39)*\nDimensi: *${L}m x ${W}m x ${H}m* (${modeTxt})\n40'HC: *${res40El.textContent.trim()}* (${res40SubEl.textContent})\n20': *${res20El.textContent.trim()}* (${res20SubEl.textContent})${wLine}`);
+  copyWA(`*RINGKASAN ANGGARAN SAIZ (DESKTOP V1.40)*\nDimensi: *${L}m x ${W}m x ${H}m* (${modeTxt})\n40'HC: *${res40El.textContent.trim()}* (${res40SubEl.textContent})\n20': *${res20El.textContent.trim()}* (${res20SubEl.textContent})${wLine}`);
 }
 
 function copyEstimatorEmail() {
@@ -2920,12 +3520,21 @@ function copyEstimatorEmail() {
   copyEmail(txt);
 }
 
+function getValidMultiItems(contOnly = false) {
+  return allCatalog().filter(r => {
+    const ec = getEffectiveContainerCap(r);
+    const hasCont = (ec.c40 > 0) || (ec.c20 > 0);
+    if (contOnly) return hasCont;
+    return hasCont || (r.trucks && Object.values(r.trucks).some(v => v && v > 0));
+  });
+}
+
 function validItems() {
   const catalog = allCatalog();
   if (_validItemsCache !== null) return _validItemsCache;
   const seen = new Set();
   _validItemsCache = catalog.filter(r => {
-    if (normH(r.sheet).includes('article out')) return false;
+    if (isAoTabName(r.sheet)) return false;
     if (!((r.c40 > 0) || (r.c20 > 0))) return false;
     const k = getItemKey(r);
     if (seen.has(k)) return false;
@@ -2953,12 +3562,11 @@ function addGabRow() {
 }
 
 function addMixRow() {
-  if (mixRows.length < 5) {
-    const list = validItems();
-    const nextItem = list[Math.min(mixRows.length, Math.max(0, list.length - 1))];
-    mixRows.push({ qty: 10, key: getItemKey(nextItem) });
-    renderCampuran();
-  }
+  if (mixRows.length >= 5) { toast('Maksimum 5 baris item.'); return; }
+  const { masterItems, targetMode, filtered } = getCampuranUniqueFiltered();
+  const nextItem = filtered[0] || masterItems[Math.min(mixRows.length, Math.max(0, masterItems.length - 1))] || null;
+  mixRows.push({ qty: 10, key: nextItem ? getMultiItemKey(nextItem, targetMode) : '', itemRef: nextItem });
+  renderCampuran();
 }
 
 function buildGabRowBreakdownHtml(it, qty) {
@@ -3166,7 +3774,7 @@ function copyGabWA() {
   const effAvg = metrics.cont40BySpace > 0 ? metrics.avgKg40 : metrics.avgKg20;
   const wLabel = effCont > 1 ? `Status Had (${effCont}× kontena, purata ${Math.round(effAvg).toLocaleString()} kg/kontena)` : 'Status Had (25,000 kg)';
   const wStatus = kg > 0 ? `\n${wLabel}: *${getWeightStatusText(effAvg, CONTAINER_WEIGHT_LIMIT)}*` : '';
-  copyWA(`*RINGKASAN KEPERLUAN KONTENA (DESKTOP V1.39)*\n${lines}\n40'HC: *${gab40El.textContent.trim()}* (${gab40MetaEl.textContent})\n20': *${gab20El.textContent.trim()}*${wStatus}${sopLine}`);
+  copyWA(`*RINGKASAN KEPERLUAN KONTENA (DESKTOP V1.40)*\n${lines}\n40'HC: *${gab40El.textContent.trim()}* (${gab40MetaEl.textContent})\n20': *${gab20El.textContent.trim()}*${wStatus}${sopLine}`);
 }
 
 function copyGabEmail() {
@@ -3215,97 +3823,148 @@ function copyGabEmail() {
 }
 
 const MIX_TARGET_CFG = {
-  '40': { label: "Kontena 40' / 40'HC", short: "40'HC", limitKg: 25000, isLorry: false, scaleFrom40: 1.0, scaleFrom20: 2.25 },
-  '20': { label: "Kontena 20' Std", short: "20'", limitKg: 25000, isLorry: false, scaleFrom40: 0.45, scaleFrom20: 1.0 },
-  t5: { label: 'Lori 5 Tan', short: '5T', limitKg: 5000, isLorry: true, scaleFrom40: 0.38, scaleFrom20: 0.85 },
-  t10: { label: 'Lori 10 Tan', short: '10T', limitKg: 10000, isLorry: true, scaleFrom40: 0.55, scaleFrom20: 1.25 },
-  tr20: { label: "Lori 30' / Treler 20'", short: "30'", limitKg: 15000, isLorry: true, scaleFrom40: 0.70, scaleFrom20: 1.55 },
-  tr40: { label: "Treler 40'", short: "40' Tr", limitKg: 24000, isLorry: true, scaleFrom40: 0.95, scaleFrom20: 2.10 }
+  '40': { label: "Kontena 40' / 40'HC", short: "40'HC", limitKg: 25000, isLorry: false },
+  '20': { label: "Kontena 20' Std", short: "20'", limitKg: 25000, isLorry: false },
+  t5: { label: 'Lori 5 Tan', short: '5T', limitKg: 5000, isLorry: true },
+  t10: { label: 'Lori 10 Tan', short: '10T', limitKg: 10000, isLorry: true },
+  tr20: { label: "Lori 30' / Treler 20'", short: "30'", limitKg: 15000, isLorry: true },
+  tr40: { label: "Treler 40'", short: "40' Tr", limitKg: 24000, isLorry: true }
 };
 
-function findArticleOutTruckCap(it, truckKey) {
-  if (!it || !Array.isArray(aoData) || !aoData.length) return null;
-  const withCap = aoData.filter(r => r && r.trucks && r.trucks[truckKey] > 0);
-  if (!withCap.length) return null;
+function getTruckCapForCatalogItem(item, truckKey) {
+  if (!item) return null;
+  if (item.trucks && item.trucks[truckKey] > 0) return item.trucks[truckKey];
+  if (item[truckKey] > 0) return item[truckKey];
 
-  const itExact = cleanKey([it.article, it.code, it.size]);
-  const itCode = cleanKey([it.code]);
-  const itArt = cleanKey([it.article]);
-  const itSize = cleanKey([it.size]);
-  const extractLenToken = s => {
-    const m = str(s).match(/(\d+(?:\.\d+)?)\s*m/i);
-    return m ? parseFloat(m[1]).toFixed(1) : '';
-  };
-  const itLen = extractLenToken(it.size);
+  const rCodeNorm = normMatchToken(item.code);
+  const rArtNorm = normMatchToken(item.article);
+  const rSizeNorm = normSizeKey(item.size);
+  let best = 0;
 
-  const pickMax = arr => arr.length ? Math.max(...arr.map(r => Number(r.trucks[truckKey]) || 0)) : null;
+  aoData.forEach(ao => {
+    const val = ao.trucks ? ao.trucks[truckKey] : null;
+    if (!val || val <= 0) return;
+    const aoCodeNorm = normMatchToken(ao.code);
+    const aoArtNorm = normMatchToken(ao.article);
+    const aoSizeNorm = normSizeKey(ao.size);
+    const codeMatch = rCodeNorm && aoCodeNorm && rCodeNorm.length >= 4 && rCodeNorm === aoCodeNorm;
+    const artMatch = rArtNorm && aoArtNorm && rArtNorm === aoArtNorm;
+    const sizeMatch = !rSizeNorm || !aoSizeNorm || rSizeNorm === aoSizeNorm;
+    if ((codeMatch || (artMatch && sizeMatch)) && val > best) {
+      best = val;
+    }
+  });
+  return best > 0 ? best : null;
+}
 
-  // 1. Padanan tepat Article + Code + Size
-  let cap = pickMax(withCap.filter(r => cleanKey([r.article, r.code, r.size]) === itExact));
-  if (cap > 0) return cap;
+function formatItemCodeWithSize(item) {
+  if (!item) return '';
+  const codeStr = str(item.code || item.article);
+  const sizeStr = str(item.size);
+  if (!sizeStr) return codeStr;
+  const codeNorm = normSizeKey(codeStr);
+  const sizeNorm = normSizeKey(sizeStr);
+  if (sizeNorm && codeNorm.includes(sizeNorm)) return codeStr;
+  return `${codeStr} • ${sizeStr}`;
+}
 
-  // 2. Padanan Code (dengan saiz sepadan jika kedua-dua ada saiz)
-  if (itCode) {
-    cap = pickMax(withCap.filter(r => {
-      if (cleanKey([r.code]) !== itCode) return false;
-      const rSize = cleanKey([r.size]);
-      return !itSize || !rSize || rSize === itSize;
-    }));
-    if (cap > 0) return cap;
+function getMultiItemKey(item, targetMode = 'CONT') {
+  if (!item) return '';
+  if (targetMode === 'CONT') {
+    const ec = getEffectiveContainerCap(item);
+    return `${normMatchToken(item.code || item.article)}|${normSizeKey(item.size)}|${ec.c40 || '-'}|${ec.c20 || '-'}`;
   }
+  const tCap = getTruckCapForCatalogItem(item, targetMode);
+  return `${normMatchToken(item.code || item.article)}|${normSizeKey(item.size)}|T:${targetMode}:${tCap || '-'}`;
+}
 
-  // 3. Padanan Article + Size tepat
-  if (itArt && itSize) {
-    cap = pickMax(withCap.filter(r => cleanKey([r.article]) === itArt && cleanKey([r.size]) === itSize));
-    if (cap > 0) return cap;
+function resolveMixRowItem(row, masterItems, targetMode = 'CONT') {
+  if (!row) return masterItems[0] || null;
+  if (row.key) {
+    const found = masterItems.find(it => getMultiItemKey(it, targetMode) === row.key);
+    if (found) return found;
   }
-
-  // 4. Padanan Article + panjang gulungan sama (cth. 4.0m / 5.0m), atau bila tiada saiz
-  if (itArt) {
-    cap = pickMax(withCap.filter(r => {
-      if (cleanKey([r.article]) !== itArt) return false;
-      if (!itSize || !cleanKey([r.size])) return true;
-      const rLen = extractLenToken(r.size);
-      return Boolean(itLen && rLen && itLen === rLen);
-    }));
-    if (cap > 0) return cap;
+  if (row.itemRef) {
+    const refKey = getMultiItemKey(row.itemRef, targetMode);
+    const foundByRef = masterItems.find(it => getMultiItemKey(it, targetMode) === refKey);
+    if (foundByRef) return foundByRef;
+    return row.itemRef;
   }
+  return masterItems[0] || null;
+}
 
-  return null;
+function getCampuranUniqueFiltered() {
+  const validList = getValidMultiItems(false);
+  const target = document.getElementById('mixTarget')?.value || '40';
+  const targetMode = (target === '40' || target === '20') ? 'CONT' : target;
+  const q = str(document.getElementById('mixSearch')?.value);
+  const tokens = q ? q.toLowerCase().split(/\s+/) : [];
+
+  const seen = new Set();
+  const masterItems = validList.filter(it => {
+    const dupKey = getMultiItemKey(it, targetMode);
+    if (seen.has(dupKey)) return false;
+    seen.add(dupKey);
+    return true;
+  });
+
+  const filtered = masterItems.filter(it => {
+    if (!tokens.length) return true;
+    const hay = [it.article, it.code, it.size, it.sheet, it.packing, it.note, it.susunan40, it.susunan20]
+      .filter(Boolean).join(' ').toLowerCase();
+    return tokens.every(t => hay.includes(t));
+  });
+
+  return { target, targetMode, q, masterItems, filtered };
 }
 
 function resolveMixItemCapacity(it, target) {
   const cfg = MIX_TARGET_CFG[target] || MIX_TARGET_CFG['40'];
   if (!it) return { cap: null, source: 'none', capLbl: cfg.short };
 
-  if (target === '40') {
-    return { cap: it.c40 > 0 ? it.c40 : null, source: 'exact', capLbl: "40'HC" };
-  }
-  if (target === '20') {
-    return { cap: it.c20 > 0 ? it.c20 : null, source: 'exact', capLbl: "20'" };
-  }
+  const ec = getEffectiveContainerCap(it);
+  if (target === '40') return { cap: ec.c40 > 0 ? ec.c40 : null, source: ec.c40 > 0 ? 'exact' : 'none', capLbl: "40'HC" };
+  if (target === '20') return { cap: ec.c20 > 0 ? ec.c20 : null, source: ec.c20 > 0 ? 'exact' : 'none', capLbl: "20'" };
 
-  // Sasaran Lori / Treler: utamakan kapasiti sebenar daripada Article Out
-  const aoCap = findArticleOutTruckCap(it, target);
-  if (aoCap && aoCap > 0) {
-    return { cap: aoCap, source: 'ao', capLbl: `${cfg.short} (AO)` };
+  const truckCap = getTruckCapForCatalogItem(it, target);
+  if (truckCap && truckCap > 0) {
+    return { cap: truckCap, source: 'ao', capLbl: `${cfg.short} (AO)` };
   }
+  return { cap: null, source: 'none', capLbl: cfg.short };
+}
 
-  // Jika tiada dalam Article Out: skala anggaran mengikut nisbah saiz badan lori
-  let estCap = null;
-  if (it.c40 > 0) {
-    estCap = Math.max(1, Math.round(it.c40 * cfg.scaleFrom40));
-  } else if (it.c20 > 0) {
-    estCap = Math.max(1, Math.round(it.c20 * cfg.scaleFrom20));
+function onMixRowSelect(i, newKey) {
+  const { masterItems, targetMode } = getCampuranUniqueFiltered();
+  const picked = masterItems.find(it => getMultiItemKey(it, targetMode) === newKey) || null;
+  if (mixRows[i]) {
+    mixRows[i].key = newKey;
+    mixRows[i].itemRef = picked;
   }
-  return { cap: estCap, source: estCap ? 'est' : 'none', capLbl: `Angg. ${cfg.short}` };
+  recalcCampuranOnly();
+}
+
+function quickPickMixByKey(itemKey) {
+  const { masterItems, targetMode } = getCampuranUniqueFiltered();
+  const it = masterItems.find(x => getMultiItemKey(x, targetMode) === itemKey);
+  if (!it) return;
+  if (mixRows.length >= 5) {
+    toast('Maksimum 5 baris item. Tukar terus pada kotak pilihan baris.');
+    return;
+  }
+  mixRows.push({ qty: 10, key: itemKey, itemRef: it });
+  renderCampuran();
+  toast(`Ditambah: ${formatItemCodeWithSize(it)}`);
 }
 
 function buildMixRowBreakdownHtml(it, qty, target) {
   if (!it || !qty || qty <= 0) return 'Masukkan kuantiti untuk lihat pecahan ruang & berat baris.';
   const { cap, capLbl } = resolveMixItemCapacity(it, target);
-  const ratioTxt = cap > 0 ? `${qty} / ${cap} = <strong>${Math.round((qty / cap) * 100)}%</strong> (${capLbl})` : `Kapasiti ${capLbl}: -`;
-  const rowKg = it.gw ? ` • Angg. Berat: <strong>${Math.round(qty * it.gw).toLocaleString()} kg</strong>` : ' • Angg. Berat: -';
+  const ec = getEffectiveContainerCap(it);
+  const unitGw = it.gw || ec.gw;
+  const ratioTxt = cap > 0
+    ? `${qty} / ${cap} = <strong>${Math.round((qty / cap) * 100)}%</strong> (${capLbl})`
+    : `Kapasiti ${capLbl}: <strong>Tiada rekod</strong>`;
+  const rowKg = unitGw ? ` • Angg. Berat: <strong>${Math.round(qty * unitGw).toLocaleString()} kg</strong>` : ' • Angg. Berat: -';
   const szTxt = it.size ? ` • Saiz: <strong>${esc(it.size)}</strong>` : '';
   return `${ratioTxt}${rowKg}${szTxt}`;
 }
@@ -3330,12 +3989,11 @@ function renderMixSegmentedBar(limitKg, totalKg, rowsComputed, spaceMeta) {
   const rawWeightPct = limitKg > 0 ? Math.round((totalKg / limitKg) * 100) : 0;
   const wClass = totalKg > limitKg ? 'over' : (rawWeightPct >= 85 ? 'warn' : '');
 
-  let sourceTag = '';
-  if (cfg.isLorry) {
-    if (spaceMeta.aoCount > 0 && spaceMeta.estCount === 0) sourceTag = ' (Data Sebenar Article Out)';
-    else if (spaceMeta.aoCount > 0 && spaceMeta.estCount > 0) sourceTag = ` (${spaceMeta.aoCount} AO • ${spaceMeta.estCount} Angg. Badan Lori)`;
-    else if (spaceMeta.estCount > 0) sourceTag = ` (Angg. Skala Badan ${cfg.short})`;
-  }
+  const sourceTag = cfg.isLorry
+    ? (spaceMeta.missingTruckData > 0
+        ? ` (${spaceMeta.aoCount} Data AO • ${spaceMeta.missingTruckData} Tiada Rekod ${cfg.short})`
+        : ' (Data Sebenar Article Out)')
+    : '';
 
   el.innerHTML = `<div class="dt-meter-wrap">
     <div class="dt-meter-head">
@@ -3355,38 +4013,46 @@ function renderMixSegmentedBar(limitKg, totalKg, rowsComputed, spaceMeta) {
 }
 
 function recalcCampuranOnly() {
-  const list = validItems();
-  const target = document.getElementById('mixTarget').value;
+  const { target, targetMode, masterItems } = getCampuranUniqueFiltered();
   const cfg = MIX_TARGET_CFG[target] || MIX_TARGET_CFG['40'];
   const limitKg = cfg.limitKg;
   const targetLabel = cfg.label;
 
   let ratio = 0, units = 0, kg = 0, keFlag = false;
-  let aoCount = 0, estCount = 0;
+  let aoCount = 0, missingTruckData = 0;
   const rowsComputed = [];
+  const specialArr = [];
 
   mixRows.forEach((row, i) => {
-    const it = findItemByKey(list, row.key, i);
-    if (it && !row.key) row.key = getItemKey(it);
+    const it = resolveMixRowItem(row, masterItems, targetMode);
+    if (it) {
+      row.key = getMultiItemKey(it, targetMode);
+      row.itemRef = it;
+    }
     const metaEl = document.getElementById(`mixRowMeta_${i}`);
     if (metaEl) metaEl.innerHTML = buildMixRowBreakdownHtml(it, row.qty, target);
 
     if (it && row.qty > 0) {
       const { cap, source, capLbl } = resolveMixItemCapacity(it, target);
       if (source === 'ao') aoCount++;
-      else if (source === 'est') estCount++;
-      const rowRatio = cap > 0 ? (row.qty / cap) : 0;
-      ratio += rowRatio;
+      if (cap > 0) {
+        ratio += row.qty / cap;
+      } else if (cfg.isLorry) {
+        missingTruckData++;
+      }
       units += row.qty;
-      if (it.gw) kg += row.qty * it.gw;
+      const ec = getEffectiveContainerCap(it);
+      const unitGw = it.gw || ec.gw;
+      if (unitGw) kg += row.qty * unitGw;
       if (`${it.article} ${it.code}`.toUpperCase().includes('KE2300')) keFlag = true;
+      if (it.susunan40 || it.susunan20) specialArr.push(it);
       rowsComputed.push({
         it,
         qty: row.qty,
         cap,
         source,
         capLbl,
-        pct: rowRatio * 100,
+        pct: cap > 0 ? (row.qty / cap) * 100 : 0,
         color: MIX_COLORS[i % MIX_COLORS.length]
       });
     }
@@ -3394,23 +4060,43 @@ function recalcCampuranOnly() {
 
   const pct = Math.round(ratio * 100);
   const pctKg = limitKg > 0 ? Math.round((kg / limitKg) * 100) : 0;
-  const badgeClass = kg > limitKg ? 'over' : (pctKg >= 85 ? 'warn' : 'safe');
-  const badgeText = kg > limitKg ? `MELEBIHI HAD (${pctKg}%)` : (pctKg >= 85 ? `HAMPIR HAD (${pctKg}%)` : `SELAMAT (${pctKg}%)`);
+  const weightOver = kg > limitKg;
+  const badgeClass = weightOver ? 'over' : (pctKg >= 85 ? 'warn' : 'safe');
+  const badgeText = weightOver ? `MELEBIHI HAD (${pctKg}%)` : (pctKg >= 85 ? `HAMPIR HAD (${pctKg}%)` : `SELAMAT (${pctKg}%)`);
 
-  const spaceModeTag = cfg.isLorry
-    ? (aoCount > 0 && estCount > 0
-        ? ` (${cfg.short} AO+Angg.)`
-        : (aoCount > 0 ? ` (${cfg.short} AO)` : (estCount > 0 ? ` (Angg. ${cfg.short})` : ` (${cfg.short})`)))
-    : '';
+  const topBadge = document.getElementById('mixStatusBadge');
+  if (topBadge) {
+    if (pct > 100 || weightOver) {
+      topBadge.className = 'dt-load-badge over';
+      topBadge.textContent = (weightOver && pct <= 100) ? 'LEBIH BERAT' : 'MELEBIHI HAD';
+    } else {
+      topBadge.className = 'dt-load-badge safe';
+      topBadge.textContent = 'SELAMAT';
+    }
+  }
 
   document.getElementById('mixPct').textContent = `${pct}%`;
   document.getElementById('mixSpace').textContent = pct > 100
-    ? `Melebihi Ruang${spaceModeTag}: +${pct - 100}%`
-    : `Baki Ruang${spaceModeTag}: ${Math.max(0, 100 - pct)}%`;
+    ? `Melebihi Ruang (${cfg.label}): +${pct - 100}%`
+    : `Baki Ruang (${cfg.label}): ${Math.max(0, 100 - pct)}%`;
   document.getElementById('mixUnits').innerHTML = `${units} <span>pcs</span>`;
   document.getElementById('mixKg').innerHTML =
     `Berat: <strong>${Math.round(kg).toLocaleString()}</strong> / ${limitKg.toLocaleString()} kg <span class="dt-load-badge ${badgeClass}">${badgeText}</span>`;
-  document.getElementById('mixSopBox').innerHTML = keFlag ? `<div class="dt-alert-sop"><strong>SOP KE2300:</strong> Wajib guna Forklift Pipe Attachment (3.8m) & rekod keselamatan.</div>` : '';
+
+  let sopHtml = '';
+  if (keFlag) {
+    sopHtml += `<div class="dt-alert-sop"><strong>SOP KE2300:</strong> Wajib guna Forklift Pipe Attachment (3.8m) &amp; rekod dalam <em>Interim Roll Loading Safety Log 2026/2027</em>.</div>`;
+  }
+  if (specialArr.length > 0) {
+    const notes = specialArr.map(r => {
+      const p = [];
+      if (r.susunan40) p.push(`40': ${esc(r.susunan40)}`);
+      if (r.susunan20) p.push(`20': ${esc(r.susunan20)}`);
+      return `<strong>${esc(r.code || r.article)}</strong> (${p.join(' | ')})`;
+    }).join(' • ');
+    sopHtml += `<div class="dt-logic-box" style="margin-top:8px;"><strong>📐 Susunan Khas:</strong> ${notes}</div>`;
+  }
+  document.getElementById('mixSopBox').innerHTML = sopHtml;
 
   const alerts = [];
   if (pct > 100) {
@@ -3419,46 +4105,75 @@ function recalcCampuranOnly() {
       <div style="margin-top:4px;">Kurangkan kuantiti item atau pilih kenderaan/kontena lebih besar.</div>
     </div>`);
   }
-  if (cfg.isLorry && estCount > 0) {
-    const infoTxt = aoCount > 0
-      ? `${aoCount} item guna data sebenar <em>Article Out</em>, manakala ${estCount} item guna anggaran skala badan ${esc(cfg.label)} (tiada rekod ${esc(cfg.short)} di Article Out).`
-      : `Tiada rekod kapasiti <strong>${esc(cfg.label)}</strong> di <em>Article Out</em> bagi item dipilih — ruang dianggar secara skala badan lori (${Math.round(cfg.scaleFrom40 * 100)}% daripada 40'HC).`;
-    alerts.push(`<div class="dt-logic-box" style="margin-top:10px;"><strong>Nota Ruang Lori:</strong> ${infoTxt}</div>`);
+  if (cfg.isLorry && missingTruckData > 0) {
+    alerts.push(`<div class="dt-logic-box" style="margin-top:10px;"><strong>Nota Data Lori:</strong> ${missingTruckData} item dalam campuran ini tiada rekod kuantiti khusus untuk <strong>${esc(targetLabel)}</strong> dalam sheet <em>Article Out</em> (hanya berat GW dikira jika tersedia).</div>`);
   }
   if (kg > 0) {
     alerts.push(buildLoadLimitAlertHtml(kg, limitKg, `${targetLabel} (Had ${limitKg.toLocaleString()} kg)`));
   }
   document.getElementById('mixWeightBox').innerHTML = alerts.join('');
 
-  renderMixSegmentedBar(limitKg, kg, rowsComputed, { aoCount, estCount });
+  renderMixSegmentedBar(limitKg, kg, rowsComputed, { aoCount, missingTruckData });
 }
 
 function renderCampuran() {
-  const list = validItems();
-  const target = document.getElementById('mixTarget').value;
-  const q = (document.getElementById('mixSearch').value || '').toLowerCase().trim();
-  const filtered = list.filter(r => !q || `${r.article} ${r.code} ${r.size}`.toLowerCase().includes(q));
-  const baseOptions = (filtered.length ? filtered : list).slice(0, 120);
+  const { target, targetMode, q, masterItems, filtered } = getCampuranUniqueFiltered();
+
+  const statusEl = document.getElementById('mixSearchStatus');
+  const picksEl = document.getElementById('mixQuickPicks');
+  if (statusEl && picksEl) {
+    if (q) {
+      statusEl.textContent = `Dijumpai ${filtered.length} pilihan unik:`;
+      picksEl.innerHTML = filtered.length > 0
+        ? filtered.slice(0, 8).map(it => {
+            const k = getMultiItemKey(it, targetMode);
+            const ec = targetMode === 'CONT' ? getEffectiveContainerCap(it) : null;
+            const capInfo = targetMode === 'CONT'
+              ? `[40':${ec.c40 || '-'} | 20':${ec.c20 || '-'}]`
+              : `[${MIX_TARGET_CFG[targetMode]?.short || targetMode}: ${getTruckCapForCatalogItem(it, targetMode) || '-'}]`;
+            return `<button type="button" class="dt-qs-pick-btn" data-k="${esc(k)}" onclick="quickPickMixByKey(this.getAttribute('data-k'))">+ ${esc(formatItemCodeWithSize(it))} <span style="opacity:0.8;">${capInfo}</span></button>`;
+          }).join('') + (filtered.length > 8 ? `<span style="font-size:11px;color:#64748b;align-self:center;">+${filtered.length - 8} lagi dalam senarai</span>` : '')
+        : `<span style="font-size:11.5px;color:#b91c1c;">Tiada item sepadan dengan "${esc(q)}".</span>`;
+    } else {
+      statusEl.textContent = `Menunjukkan ${filtered.length} pilihan unik dalam senarai`;
+      picksEl.innerHTML = '';
+    }
+  }
+
+  const fmtOpt = item => {
+    const lbl = esc(formatItemCodeWithSize(item));
+    if (targetMode !== 'CONT') {
+      const cap = getTruckCapForCatalogItem(item, targetMode);
+      const tShort = MIX_TARGET_CFG[targetMode]?.short || targetMode;
+      return `${lbl} [${tShort}: ${cap ? cap + ' unit' : 'Tiada rekod'}]`;
+    }
+    const ec = getEffectiveContainerCap(item);
+    return `${lbl} [40':${ec.c40 || '-'} | 20':${ec.c20 || '-'}]`;
+  };
+
+  const filteredKeys = new Set(filtered.map(it => getMultiItemKey(it, targetMode)));
 
   document.getElementById('mixRows').innerHTML = mixRows.map((row, i) => {
-    const selectedItem = findItemByKey(list, row.key, i);
-    if (selectedItem && !row.key) row.key = getItemKey(selectedItem);
-    const selectedKey = getItemKey(selectedItem);
-
-    const rowOptions = (selectedItem && !baseOptions.some(it => getItemKey(it) === selectedKey))
-      ? [selectedItem, ...baseOptions]
-      : baseOptions;
-
-    const opts = rowOptions.map(item => {
-      const k = getItemKey(item);
-      return `<option value="${esc(k)}" ${k === selectedKey ? 'selected' : ''}>${esc(formatItemLabel(item))}</option>`;
+    const selectedItem = resolveMixRowItem(row, masterItems, targetMode);
+    if (selectedItem) {
+      row.key = getMultiItemKey(selectedItem, targetMode);
+      row.itemRef = selectedItem;
+    }
+    const selectedKey = row.key;
+    let opts = '';
+    if (selectedItem && selectedKey && !filteredKeys.has(selectedKey)) {
+      opts += `<option value="${esc(selectedKey)}" selected>${fmtOpt(selectedItem)}</option>`;
+    }
+    opts += filtered.map(item => {
+      const k = getMultiItemKey(item, targetMode);
+      return `<option value="${esc(k)}" ${k === selectedKey ? 'selected' : ''}>${fmtOpt(item)}</option>`;
     }).join('');
 
     const dotColor = MIX_COLORS[i % MIX_COLORS.length];
 
     return `<div class="dt-row-block" style="border-left:4px solid ${dotColor};">
       <div class="dt-row-mix">
-        <select class="dt-select" onchange="mixRows[${i}].key=this.value;recalcCampuranOnly()">${opts}</select>
+        <select class="dt-select" onchange="onMixRowSelect(${i},this.value)">${opts}</select>
         <div class="dt-stepper">
           <button type="button" class="dt-step-btn" onclick="stepRowQty(mixRows,${i},-1,recalcCampuranOnly)">−</button>
           <input type="number" id="mixQty_${i}" value="${row.qty}" min="1" oninput="mixRows[${i}].qty=+this.value||0;recalcCampuranOnly()">
@@ -3474,20 +4189,21 @@ function renderCampuran() {
 }
 
 function getMixReportData() {
-  const list = validItems();
-  const target = document.getElementById('mixTarget').value;
+  const { target, targetMode, masterItems } = getCampuranUniqueFiltered();
   const cfg = MIX_TARGET_CFG[target] || MIX_TARGET_CFG['40'];
   const limitKg = cfg.limitKg;
   const targetLabel = cfg.label;
 
   let units = 0, kg = 0, keFlag = false;
-  const rowsDetail = mixRows.map((row, i) => {
-    const it = findItemByKey(list, row.key, i);
+  const rowsDetail = mixRows.map(row => {
+    const it = resolveMixRowItem(row, masterItems, targetMode);
     if (!it || row.qty <= 0) return null;
     units += row.qty;
     const { cap, capLbl, source } = resolveMixItemCapacity(it, target);
     const pctRow = cap > 0 ? Math.round((row.qty / cap) * 100) : null;
-    const rowKg = it.gw ? Math.round(row.qty * it.gw) : null;
+    const ec = getEffectiveContainerCap(it);
+    const unitGw = it.gw || ec.gw;
+    const rowKg = unitGw ? Math.round(row.qty * unitGw) : null;
     if (rowKg !== null) kg += rowKg;
     if (`${it.article} ${it.code}`.toUpperCase().includes('KE2300')) keFlag = true;
     return { it, qty: row.qty, cap, capLbl, source, pctRow, rowKg };
@@ -3507,7 +4223,7 @@ function copyMixWA() {
     return `• ${it.code || it.article}${sz}: ${qty} unit (${qty}/${cap || '-'} = ${pTxt}${w})`;
   }).join('\n');
   const sopLine = keFlag ? '\n*SOP KE2300:* Wajib guna Forklift Pipe Attachment (3.8m) & rekod keselamatan.' : '';
-  copyWA(`*RINGKASAN MUATAN CAMPURAN (DESKTOP V1.39)*\nSasaran: *${targetLabel}* (Had ${limitKg.toLocaleString()} kg)\n${lines}\nRuang Digunakan: *${mixPctEl.textContent.trim()}* (${mixSpaceEl.textContent})\nJumlah Unit: *${units} pcs*\nBerat: *${kg.toLocaleString()} / ${limitKg.toLocaleString()} kg* (${getWeightStatusText(kg, limitKg)})${sopLine}`);
+  copyWA(`*RINGKASAN MUATAN CAMPURAN (DESKTOP V1.40)*\nSasaran: *${targetLabel}* (Had ${limitKg.toLocaleString()} kg)\n${lines}\nRuang Digunakan: *${mixPctEl.textContent.trim()}* (${mixSpaceEl.textContent})\nJumlah Unit: *${units} pcs*\nBerat: *${kg.toLocaleString()} / ${limitKg.toLocaleString()} kg* (${getWeightStatusText(kg, limitKg)})${sopLine}`);
 }
 
 function copyMixEmail() {
@@ -3593,42 +4309,303 @@ function populateSelects() {
       aoArts.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
     if (aoArts.includes(prevLori)) loriArtEl.value = prevLori;
   }
+  populateLoriSizes();
 }
 
-function buildLoriMixPlan(caps, qty, scopeLabel) {
-  const big = caps[caps.length - 1];
-  const fitSingle = caps.find(c => c.mx >= qty);
-  if (fitSingle) {
+function getAvailableSizesForArticle(artName) {
+  const sizeMap = new Map();
+  const addSize = raw => {
+    const clean = str(raw);
+    if (!clean) return;
+    const key = normSizeKey(clean);
+    if (!sizeMap.has(key)) sizeMap.set(key, clean);
+  };
+  aoData.forEach(r => {
+    if (!artName || r.article === artName) addSize(r.size);
+  });
+  if (artName && EXTRA_SIZES_BY_ARTICLE[artName]) {
+    EXTRA_SIZES_BY_ARTICLE[artName].forEach(addSize);
+  } else if (!artName) {
+    Object.values(EXTRA_SIZES_BY_ARTICLE).forEach(arr => arr.forEach(addSize));
+  }
+  return [...sizeMap.values()];
+}
+
+function populateLoriSizes() {
+  const artVal = document.getElementById('loriArt')?.value || '';
+  const sizeSel = document.getElementById('loriSize');
+  if (!sizeSel) return;
+  const prevSize = sizeSel.value;
+  const sizes = getAvailableSizesForArticle(artVal);
+  sizeSel.innerHTML = `<option value="">Semua Saiz (${sizes.length})</option>` +
+    sizes.map(sz => `<option value="${esc(sz)}">${esc(sz)}</option>`).join('');
+  if (prevSize && sizes.some(s => normSizeKey(s) === normSizeKey(prevSize))) {
+    sizeSel.value = sizes.find(s => normSizeKey(s) === normSizeKey(prevSize));
+  } else if (artVal && sizes.length === 1) {
+    sizeSel.value = sizes[0];
+  } else {
+    sizeSel.value = '';
+  }
+}
+
+function onLoriSearchInput() {
+  const q = str(document.getElementById('loriSearch')?.value).toLowerCase();
+  const sel = document.getElementById('loriArt');
+  if (q && sel) {
+    const exact = aoData.find(r => r.article && r.article.toLowerCase() === q);
+    if (exact && sel.value !== exact.article) {
+      sel.value = exact.article;
+      populateLoriSizes();
+    }
+  }
+  renderLori();
+}
+
+function onLoriArticleChange() {
+  populateLoriSizes();
+  renderLori();
+}
+
+function selectLoriRow(artName, sizeVal = '') {
+  const artEl = document.getElementById('loriArt');
+  const sizeEl = document.getElementById('loriSize');
+  const qtyEl = document.getElementById('loriQty');
+  if (artEl) artEl.value = artName;
+  populateLoriSizes();
+  if (sizeEl && sizeVal) {
+    const sizes = getAvailableSizesForArticle(artName);
+    const matched = sizes.find(s => normSizeKey(s) === normSizeKey(sizeVal));
+    if (matched) sizeEl.value = matched;
+  }
+  renderLori();
+  if (qtyEl) qtyEl.focus();
+}
+
+function copyLoriRecWA() {
+  if (!lastLoriRecText) { toast('Sila pilih Article dahulu.'); return; }
+  copyWA(lastLoriRecText);
+}
+
+function evaluateTruckRecommendation(artName, rows, qty, selectedSize = '', truckFilter = 'ALL') {
+  const labelTitle = selectedSize ? `${artName} (${selectedSize})` : artName;
+  const latestDate = getLatestDateFromRows(rows);
+  const dateBadgeText = latestDate ? ` • Rekod terkini: <strong>${esc(formatSheetDate(latestDate))}</strong>` : '';
+
+  const muatanAsasRows = rows.filter(r => isMuatanAsasRow(r));
+  const muatanAsasStats = {};
+  TRUCK_META.forEach(tm => { muatanAsasStats[tm.key] = 0; });
+  muatanAsasRows.forEach(r => {
+    TRUCK_META.forEach(tm => {
+      const v = r.trucks ? (r.trucks[tm.key] || 0) : 0;
+      if (v > muatanAsasStats[tm.key]) muatanAsasStats[tm.key] = v;
+    });
+  });
+  const hasMuatanAsas = TRUCK_META.some(tm => muatanAsasStats[tm.key] > 0);
+  const muatanAsasBadgeText = hasMuatanAsas
+    ? ` • <span style="color:#0369a1;font-weight:800;">Muatan Asas: ${TRUCK_META.filter(tm => muatanAsasStats[tm.key] > 0).map(tm => `${tm.label} (<strong>${muatanAsasStats[tm.key]} unit</strong>)`).join(', ')}</span>`
+    : '';
+
+  const stats = {};
+  TRUCK_META.forEach(tm => { stats[tm.key] = { ...tm, maxCap: 0, minCap: null, count: 0 }; });
+
+  let unitGw = null;
+  let maxCont20 = 0, maxCont40 = 0, contSourceLabel = '';
+  rows.forEach(r => {
+    if (r.gw > 0 && !unitGw) unitGw = r.gw;
+    TRUCK_META.forEach(tm => {
+      const v = r.trucks ? (r.trucks[tm.key] || 0) : 0;
+      if (v > 0) {
+        stats[tm.key].count += 1;
+        if (v > stats[tm.key].maxCap) stats[tm.key].maxCap = v;
+        if (stats[tm.key].minCap === null || v < stats[tm.key].minCap) stats[tm.key].minCap = v;
+      }
+    });
+    const ec = getEffectiveContainerCap(r);
+    if (ec.c20 > maxCont20) { maxCont20 = ec.c20; if (!contSourceLabel && ec.source) contSourceLabel = ec.source; }
+    if (ec.c40 > maxCont40) { maxCont40 = ec.c40; if (!contSourceLabel && ec.source) contSourceLabel = ec.source; }
+  });
+
+  if (!unitGw) {
+    const catMatch = allCatalog().find(c =>
+      normMatchToken(c.article) === normMatchToken(artName) &&
+      (!selectedSize || normSizeKey(c.size) === normSizeKey(selectedSize)) &&
+      c.gw > 0
+    );
+    if (catMatch) unitGw = catMatch.gw;
+  }
+
+  const available = TRUCK_META.map(tm => stats[tm.key]).filter(st => st.maxCap > 0);
+  const contInfo = (maxCont20 > 0 || maxCont40 > 0) ? { c20: maxCont20 || null, c40: maxCont40 || null, source: contSourceLabel } : null;
+  const totalEstKg = (qty > 0 && unitGw) ? qty * unitGw : null;
+
+  let alertHtml = '';
+  if (artName.toUpperCase().includes('KE2300') || rows.some(r => `${r.article} ${r.code}`.toUpperCase().includes('KE2300'))) {
+    alertHtml += `<div class="dt-alert-sop"><strong>⚠ SOP KHUSUS KE2300:</strong> Wajib guna Forklift Pipe Attachment (3.8m) &amp; rekod dalam <em>Interim Roll Loading Safety Log 2026/2027</em>.</div>`;
+  }
+
+  let muatanAsasWa = '';
+  if (qty > 0 && hasMuatanAsas) {
+    if (truckFilter !== 'ALL' && truckFilter !== 'c20' && truckFilter !== 'c40') {
+      const baseCap = muatanAsasStats[truckFilter] || 0;
+      const tMeta = TRUCK_META.find(t => t.key === truckFilter);
+      if (baseCap > 0 && qty > baseCap) {
+        const diff = qty - baseCap;
+        alertHtml += `<div class="dt-alert-warn"><strong>🚨 Melebihi Muatan Asas:</strong> Kuantiti <strong>${qty} unit</strong> melebihi had <em>Muatan Asas</em> bagi <strong>${esc(tMeta ? tMeta.label : truckFilter)}</strong> iaitu <strong>${baseCap} unit</strong> (+${diff} unit).</div>`;
+        muatanAsasWa = `AMARAN: Melebihi Muatan Asas (${tMeta ? tMeta.label : truckFilter} had asas ${baseCap} unit, +${diff} unit)`;
+      }
+    } else {
+      const exceeded = TRUCK_META.filter(tm => muatanAsasStats[tm.key] > 0 && qty > muatanAsasStats[tm.key] && qty <= stats[tm.key].maxCap);
+      if (exceeded.length) {
+        const desc = exceeded.map(tm => `<strong>${esc(tm.label)}</strong> (had asas ${muatanAsasStats[tm.key]} unit)`).join(', ');
+        alertHtml += `<div class="dt-alert-warn"><strong>🚨 Melebihi Muatan Asas:</strong> Kuantiti <strong>${qty} unit</strong> melebihi had <em>Muatan Asas</em> untuk ${desc}.</div>`;
+        muatanAsasWa = `AMARAN: Melebihi Muatan Asas (${exceeded.map(tm => `${tm.label} had asas ${muatanAsasStats[tm.key]}`).join(', ')})`;
+      }
+    }
+  }
+
+  if (truckFilter !== 'ALL' && totalEstKg) {
+    if (truckFilter === 'c20' || truckFilter === 'c40') {
+      if (totalEstKg > CONTAINER_WEIGHT_LIMIT) {
+        alertHtml += buildLoadLimitAlertHtml(totalEstKg, CONTAINER_WEIGHT_LIMIT, truckFilter === 'c20' ? "Kontena 20'" : "Kontena 40'HC");
+      }
+    } else {
+      const selMeta = TRUCK_META.find(t => t.key === truckFilter);
+      if (selMeta && totalEstKg > selMeta.limitKg) {
+        alertHtml += buildLoadLimitAlertHtml(totalEstKg, selMeta.limitKg, selMeta.label);
+      }
+    }
+  }
+
+  if (!available.length) {
     return {
-      title: `Guna 1x ${fitSingle.lbl}`,
-      desc: `${qty} unit (${scopeLabel}) muat dalam 1 trip ${fitSingle.lbl} (maks ${fitSingle.mx} unit).`
+      status: 'NO_DATA',
+      headline: `Tiada rekod kapasiti lori untuk ${labelTitle}`,
+      subline: selectedSize
+        ? `Saiz <strong>${esc(selectedSize)}</strong> belum mempunyai rekod kuantiti lori dalam <em>Article Out</em>.`
+        : 'Sila kemas kini kuantiti muatan dalam tab Article Out atau pilih Saiz.',
+      bestKey: null,
+      available: [],
+      contInfo,
+      alertHtml,
+      waText: `*Cadangan Lori (${labelTitle})*\nTiada rekod kuantiti lori dalam Article Out untuk saiz ini.`
     };
   }
 
-  const fullTrips = Math.floor(qty / big.mx);
-  const rem = qty % big.mx;
+  const weightNote = totalEstKg ? ` • Angg. berat: <strong>${Math.round(totalEstKg).toLocaleString()} kg</strong>` : '';
+  const distinctSizes = [...new Set(rows.map(r => r.size).filter(Boolean))];
+  const sizePromptNote = (!selectedSize && distinctSizes.length > 1)
+    ? ` <span style="color:#b45309;">(Pilih <strong>Saiz</strong> seperti ${esc(distinctSizes.slice(0, 3).join(' / '))} untuk padanan tepat)</span>`
+    : '';
 
-  if (rem === 0) {
+  if (!qty || qty <= 0) {
+    const top = [...available].sort((a, b) => (b.count - a.count) || (a.rank - b.rank))[0];
+    const listSummary = available.map(a => `${a.label} (maks ${a.maxCap} unit)`).join(', ');
     return {
-      title: `Guna ${fullTrips}x ${big.lbl}`,
-      desc: `${qty} unit (${scopeLabel}) = ${fullTrips} trip penuh ${big.lbl} (${fullTrips} × ${big.mx} unit).`
+      status: 'NO_QTY',
+      headline: `Cadangan Standard: ${top.label} (hingga ${top.maxCap} unit)`,
+      subline: `Masukkan <strong>Kuantiti</strong> untuk padanan tepat. Rekod: ${listSummary}.${muatanAsasBadgeText}${dateBadgeText}${sizePromptNote}`,
+      bestKey: top.key,
+      available,
+      contInfo,
+      alertHtml,
+      waText: `*Cadangan Lori (Article Out)*\nArticle: *${artName}*${selectedSize ? `\nSaiz: *${selectedSize}*` : ''}\nCadangan Standard: *${top.label}* (hingga ${top.maxCap} unit)\nRekod: ${listSummary}`
     };
   }
 
-  const remFit = caps.find(c => c.mx >= rem);
-  const remTruck = remFit || big;
-  const parts = [`${fullTrips}x ${big.lbl} (${fullTrips * big.mx} unit)`];
-  if (remTruck.k === big.k) {
+  const validUnits = available.map(a => {
+    const maxByWeight = unitGw > 0 ? Math.floor(a.limitKg / unitGw) : a.maxCap;
+    return { ...a, effCap: Math.min(a.maxCap, maxByWeight) };
+  }).filter(a => a.effCap > 0);
+
+  let twoLorryAlt = null;
+  for (let i = 0; i < validUnits.length; i++) {
+    for (let j = i; j < validUnits.length; j++) {
+      const tA = validUnits[i], tB = validUnits[j];
+      const combCap = tA.effCap + tB.effCap;
+      if (combCap >= qty) {
+        const slack = combCap - qty;
+        const isDifferent = tA.key !== tB.key;
+        const rankSum = tA.rank + tB.rank;
+        if (
+          !twoLorryAlt ||
+          slack < twoLorryAlt.slack ||
+          (slack === twoLorryAlt.slack && isDifferent && !twoLorryAlt.isDifferent) ||
+          (slack === twoLorryAlt.slack && isDifferent === twoLorryAlt.isDifferent && rankSum < twoLorryAlt.rankSum)
+        ) {
+          twoLorryAlt = { tA, tB, combCap, slack, isDifferent, rankSum };
+        }
+      }
+    }
+  }
+
+  const altHtml = twoLorryAlt
+    ? `<div class="dt-logic-box" style="margin-top:8px;"><strong>🔀 Alternatif Gabungan 2 Lori:</strong> ${
+        twoLorryAlt.isDifferent
+          ? `<strong>1 × ${esc(twoLorryAlt.tA.label)}</strong> (maks ${twoLorryAlt.tA.effCap}) + <strong>1 × ${esc(twoLorryAlt.tB.label)}</strong> (maks ${twoLorryAlt.tB.effCap}) = <strong>${twoLorryAlt.combCap} unit</strong>`
+          : `<strong>2 × ${esc(twoLorryAlt.tA.label)}</strong> (${twoLorryAlt.tA.effCap} × 2) = <strong>${twoLorryAlt.combCap} unit</strong>`
+      }</div>`
+    : '';
+  const altWa = twoLorryAlt
+    ? (twoLorryAlt.isDifferent
+        ? `Alternatif 2 Lori: 1x ${twoLorryAlt.tA.label} (${twoLorryAlt.tA.effCap}) + 1x ${twoLorryAlt.tB.label} (${twoLorryAlt.tB.effCap}) = ${twoLorryAlt.combCap} unit`
+        : `Alternatif 2 Lori: 2x ${twoLorryAlt.tA.label} = ${twoLorryAlt.combCap} unit`)
+    : '';
+
+  const singleTripFit = available
+    .filter(a => a.maxCap >= qty && (!totalEstKg || totalEstKg <= a.limitKg))
+    .sort((a, b) => (a.rank - b.rank) || (a.maxCap - b.maxCap));
+
+  if (singleTripFit.length > 0) {
+    const best = singleTripFit[0];
+    const utilPct = Math.round((qty / best.maxCap) * 100);
+    const showAlt = twoLorryAlt && twoLorryAlt.tA.key !== best.key && twoLorryAlt.tB.key !== best.key;
     return {
-      title: `Guna ${fullTrips + 1}x ${big.lbl}`,
-      desc: `${qty} unit (${scopeLabel}): ${fullTrips} trip penuh (${fullTrips * big.mx} unit) + baki ${rem} unit guna 1x ${big.lbl} (maks ${big.mx} unit).`
+      status: 'FIT',
+      headline: `Guna ${best.label} (1 Trip)`,
+      subline: `Kuantiti <strong>${qty} unit</strong>${selectedSize ? ` (${esc(selectedSize)})` : ''} muat dalam <strong>${best.label}</strong> (maks <strong>${best.maxCap} unit</strong> • ${utilPct}% ruang • had ${best.limitKg.toLocaleString()} kg)${weightNote}${muatanAsasBadgeText}${dateBadgeText}.${sizePromptNote}${showAlt ? altHtml : ''}`,
+      bestKey: best.key,
+      available,
+      contInfo,
+      alertHtml,
+      waText: [
+        `*Cadangan Lori (Article Out)*`,
+        `Article: *${artName}*`,
+        ...(selectedSize ? [`Saiz: *${selectedSize}*`] : []),
+        `Kuantiti: *${qty} unit*`,
+        `Cadangan: *${best.label}* (1 Trip • maks ${best.maxCap} unit)`,
+        ...(muatanAsasWa ? [muatanAsasWa] : []),
+        ...(showAlt && altWa ? [altWa] : []),
+        ...(totalEstKg ? [`Anggaran Berat: ${Math.round(totalEstKg).toLocaleString()} kg`] : [])
+      ].join('\n')
     };
   }
 
-  parts.push(`1x ${remTruck.lbl} (${rem} unit)`);
+  const largest = [...available].sort((a, b) => (b.maxCap - a.maxCap) || (b.rank - a.rank))[0];
+  const tripsNeeded = Math.max(Math.ceil(qty / largest.maxCap), totalEstKg ? Math.ceil(totalEstKg / largest.limitKg) : 1);
+  if (totalEstKg && totalEstKg > largest.limitKg && truckFilter === 'ALL') {
+    alertHtml += buildLoadLimitAlertHtml(totalEstKg, largest.limitKg, `${largest.label} (1 Trip)`);
+  }
+
   return {
-    title: `Campur: ${fullTrips}x ${big.lbl} + 1x ${remTruck.lbl}`,
-    desc: `${qty} unit (${scopeLabel}) → ${parts.join(' + ')} (baki ${rem} unit muat ${remTruck.lbl}, maks ${remTruck.mx} unit).`
+    status: 'MULTI_TRIP',
+    headline: twoLorryAlt && twoLorryAlt.isDifferent
+      ? `Guna ${largest.label} (${tripsNeeded} Trip) atau ${twoLorryAlt.tA.label} + ${twoLorryAlt.tB.label}`
+      : `Guna ${largest.label} (${tripsNeeded} Trip / Lori)`,
+    subline: `Kuantiti <strong>${qty} unit</strong>${selectedSize ? ` (${esc(selectedSize)})` : ''} melebihi had 1 trip (${largest.maxCap} unit / ${largest.limitKg.toLocaleString()} kg bagi ${largest.label}). Cadangan: <strong>${tripsNeeded} × ${largest.label}</strong>${weightNote}${muatanAsasBadgeText}${dateBadgeText}.${sizePromptNote}${altHtml}`,
+    bestKey: largest.key,
+    available,
+    contInfo,
+    alertHtml,
+    waText: [
+      `*Cadangan Lori (Article Out)*`,
+      `Article: *${artName}*`,
+      ...(selectedSize ? [`Saiz: *${selectedSize}*`] : []),
+      `Kuantiti: *${qty} unit*`,
+      `Cadangan: *${tripsNeeded}x ${largest.label}* (maks ${largest.maxCap} unit/trip)`,
+      ...(muatanAsasWa ? [muatanAsasWa] : []),
+      ...(altWa ? [altWa] : []),
+      ...(totalEstKg ? [`Anggaran Berat: ${Math.round(totalEstKg).toLocaleString()} kg`] : [])
+    ].join('\n')
   };
 }
 
@@ -3672,63 +4649,144 @@ function renderTableFooter(footerId, key, shownCount, totalCount, renderFnName) 
 }
 
 function renderLori() {
-  const qRaw = document.getElementById('loriSearch').value || '';
-  const q = qRaw.toLowerCase().trim();
-  const loriArtEl = document.getElementById('loriArt');
-  const qty = parseFloat(document.getElementById('loriQty').value) || null;
+  const q = str(document.getElementById('loriSearch')?.value).toLowerCase();
+  const tokens = q ? q.split(/\s+/) : [];
+  const selectedArt = document.getElementById('loriArt')?.value || '';
+  const selectedSize = document.getElementById('loriSize')?.value || '';
+  const qtyVal = num(document.getElementById('loriQty')?.value);
+  const truckFilter = document.getElementById('loriTruckFilter')?.value || 'ALL';
 
-  if (q) {
-    const searchMatches = aoData.filter(r =>
-      `${r.article} ${r.code} ${r.size} ${r.note || ''} ${formatSheetDate(r.loadingTime)}`.toLowerCase().includes(q)
-    );
-    const uniqueArts = [...new Set(searchMatches.map(r => str(r.article)).filter(Boolean))];
-    if (uniqueArts.length === 1 && loriArtEl.value !== uniqueArts[0]) {
-      loriArtEl.value = uniqueArts[0];
-    } else if (uniqueArts.length > 1 && loriArtEl.value && !uniqueArts.includes(loriArtEl.value)) {
-      loriArtEl.value = '';
-    } else if (uniqueArts.length === 0 && loriArtEl.value) {
-      loriArtEl.value = '';
+  const list = aoData.filter(r => {
+    if (selectedArt && r.article !== selectedArt) return false;
+    if (selectedSize && normSizeKey(r.size) !== normSizeKey(selectedSize)) return false;
+    const ec = getEffectiveContainerCap(r);
+    if (truckFilter !== 'ALL') {
+      if (truckFilter === 'c20' && !(ec.c20 > 0)) return false;
+      else if (truckFilter === 'c40' && !(ec.c40 > 0)) return false;
+      else if (truckFilter !== 'c20' && truckFilter !== 'c40' && !(r.trucks && r.trucks[truckFilter] > 0)) return false;
     }
-  }
+    if (tokens.length) {
+      const truckText = TRUCK_META.filter(tm => r.trucks && r.trucks[tm.key] > 0).map(tm => `${tm.label} ${tm.short}`).join(' ');
+      const contText = [ec.c20 ? "kontena 20'" : '', ec.c40 ? "kontena 40'hc" : ''].filter(Boolean).join(' ');
+      const hay = [r.article, r.code, r.size, r.note, r.loadingTime, formatSheetDate(r.loadingTime), truckText, contText]
+        .filter(Boolean).join(' ').toLowerCase();
+      return tokens.every(t => hay.includes(t));
+    }
+    return true;
+  });
 
-  const art = loriArtEl.value;
-  const list = aoData.filter(r =>
-    (!art || r.article === art) &&
-    (!q || `${r.article} ${r.code} ${r.size} ${r.note || ''} ${formatSheetDate(r.loadingTime)}`.toLowerCase().includes(q))
-  );
+  const countBadge = document.getElementById('loriCountBadge');
+  if (countBadge) countBadge.textContent = `${list.length} rekod`;
 
   const recBox = document.getElementById('loriRecBox');
-  if (list.length && (art || qty)) {
-    const keys = [['t1','Lori 1T'],['t3','Lori 3T'],['t5','Lori 5T'],['t10','Lori 10T'],['tr20',"Lori 30'"],['tr40',"Treler 40'"]];
-    const caps = [];
-    keys.forEach(([k, lbl]) => {
-      const mx = Math.max(0, ...list.map(x => x.trucks?.[k] || 0));
-      if (mx > 0) caps.push({ k, lbl, mx });
-    });
-    const scopeLabel = art || (list[0]?.article) || 'Rekod Dipilih';
+  const recTag = document.getElementById('loriRecTag');
+  const recTitle = document.getElementById('loriRecTitle');
+  const recDesc = document.getElementById('loriRecDesc');
+  const recPills = document.getElementById('loriRecPills');
+  const recAlerts = document.getElementById('loriRecAlerts');
+
+  const distinctArts = [...new Set(list.map(r => r.article).filter(Boolean))];
+  if (selectedArt || distinctArts.length === 1) {
+    const targetArt = selectedArt || distinctArts[0];
+    const artMatchedRows = aoData.filter(r =>
+      r.article === targetArt && (!selectedSize || normSizeKey(r.size) === normSizeKey(selectedSize))
+    );
+    const rec = evaluateTruckRecommendation(targetArt, artMatchedRows, qtyVal, selectedSize, truckFilter);
+    const headerLabel = selectedSize ? `${esc(targetArt)} • ${esc(selectedSize)}` : esc(targetArt);
+
     recBox.style.display = 'block';
-    if (!caps.length) {
-      document.getElementById('loriRecTitle').textContent = `Tiada rekod kuantiti lori (${scopeLabel})`;
-      document.getElementById('loriRecDesc').textContent = 'Semak jadual di sebelah kanan atau kemas kini Article Out.';
-    } else if (!qty || qty <= 0) {
-      document.getElementById('loriRecTitle').textContent = `${scopeLabel}: ${caps.map(c => `${c.lbl} (maks ${c.mx})`).join(' • ')}`;
-      document.getElementById('loriRecDesc').textContent = 'Masukkan kuantiti untuk semak padanan trip / campuran lori.';
+    recBox.classList.toggle('warn', rec.status === 'MULTI_TRIP' || rec.status === 'NO_DATA');
+    recTag.innerHTML = rec.status === 'MULTI_TRIP'
+      ? `⚠ CADANGAN LORI (PECAHAN TRIP) • ${headerLabel}`
+      : `✅ JENIS LORI CADANGAN • ${headerLabel}`;
+    recTitle.textContent = rec.headline;
+    recDesc.innerHTML = rec.subline;
+    recAlerts.innerHTML = rec.alertHtml || '';
+    lastLoriRecText = rec.waText;
+
+    const pillParts = [];
+    if (rec.available.length > 0) {
+      pillParts.push(rec.available.map(st => {
+        const isBest = st.key === rec.bestKey;
+        const isUnder = qtyVal > 0 && st.maxCap < qtyVal && !isBest;
+        const cls = isBest ? 'dt-lori-badge best-pick' : (isUnder ? 'dt-lori-badge under-cap' : 'dt-lori-badge');
+        return `<span class="${cls}">${isBest ? '⭐ ' : '🚛 '}${esc(st.label)}: <strong>Maks ${st.maxCap}</strong></span>`;
+      }).join(''));
     } else {
-      const plan = buildLoriMixPlan(caps, qty, scopeLabel);
-      document.getElementById('loriRecTitle').textContent = plan.title;
-      document.getElementById('loriRecDesc').textContent = plan.desc;
+      pillParts.push(`<span class="dt-lori-badge empty-lorry">Tiada rekod kuantiti lori untuk saiz ini</span>`);
     }
+    if (rec.contInfo && (rec.contInfo.c20 || rec.contInfo.c40)) {
+      const srcTag = rec.contInfo.source && rec.contInfo.source !== 'Article Out' ? ` (${esc(rec.contInfo.source)})` : '';
+      if (rec.contInfo.c20) pillParts.push(`<span class="dt-cont-badge">📦 20': <strong>${rec.contInfo.c20}</strong>${srcTag}</span>`);
+      if (rec.contInfo.c40) pillParts.push(`<span class="dt-cont-badge">📦 40'HC: <strong>${rec.contInfo.c40}</strong>${srcTag}</span>`);
+    }
+    recPills.innerHTML = pillParts.join('');
+  } else if (qtyVal > 0 && !selectedArt && distinctArts.length > 1) {
+    recBox.style.display = 'block';
+    recBox.classList.add('warn');
+    recTag.textContent = '👆 PILIH ARTICLE & SAIZ DAHULU';
+    recTitle.textContent = `Kuantiti: ${qtyVal} unit — Sila pilih Article & Saiz`;
+    recDesc.innerHTML = 'Pilih <strong>Article</strong> dan <strong>Saiz</strong> di atas (atau klik mana-mana baris dalam jadual) supaya sistem dapat mengira jenis lori yang tepat.';
+    recPills.innerHTML = '';
+    recAlerts.innerHTML = '';
+    lastLoriRecText = '';
   } else {
     recBox.style.display = 'none';
+    recPills.innerHTML = '';
+    recAlerts.innerHTML = '';
+    lastLoriRecText = '';
   }
 
-  const limit = getTableRenderLimit('lori', `${q}||${art}`);
+  const getBaselineForRow = rec => {
+    if (!rec || isMuatanAsasRow(rec)) return null;
+    const artNorm = normMatchToken(rec.article);
+    const sizeNorm = normSizeKey(rec.size);
+    const exact = aoData.filter(x => isMuatanAsasRow(x) && normMatchToken(x.article) === artNorm && (!sizeNorm || !normSizeKey(x.size) || normSizeKey(x.size) === sizeNorm));
+    const pool = exact.length ? exact : aoData.filter(x => isMuatanAsasRow(x) && normMatchToken(x.article) === artNorm);
+    if (!pool.length) return null;
+    const caps = {};
+    TRUCK_META.forEach(tm => { caps[tm.key] = Math.max(0, ...pool.map(b => b.trucks?.[tm.key] || 0)); });
+    return caps;
+  };
+
+  const limit = getTableRenderLimit('lori', `${q}||${selectedArt}||${selectedSize}||${truckFilter}`);
   const shown = list.slice(0, limit);
   document.getElementById('loriBody').innerHTML = shown.map(r => {
-    const tStr = [['t1','1T'],['t3','3T'],['t5','5T'],['t10','10T'],['tr20',"30'"],["tr40","40'"]]
-      .filter(([k]) => r.trucks?.[k] > 0).map(([k, l]) => `${l}: <strong>${r.trucks[k]}</strong>`).join(' | ') || '-';
-    return `<tr><td>${esc(formatSheetDate(r.loadingTime))}</td><td><strong>${esc(r.article)}</strong></td><td>${esc(r.code)}</td><td>${esc(r.size || '-')}</td><td>${r.gw || '-'}</td><td>${tStr}</td></tr>`;
-  }).join('') || `<tr><td colspan="6" style="text-align:center;color:#64748b;">Tiada rekod Article Out.</td></tr>`;
+    const isBase = isMuatanAsasRow(r);
+    const baseCaps = getBaselineForRow(r);
+    const ec = getEffectiveContainerCap(r);
+    let overFlag = false;
+
+    const truckPills = TRUCK_META
+      .filter(tm => r.trucks?.[tm.key] > 0)
+      .map(tm => {
+        const val = r.trucks[tm.key];
+        const bCap = baseCaps ? baseCaps[tm.key] : 0;
+        if (!isBase && bCap > 0 && val > bCap) {
+          overFlag = true;
+          return `<span class="dt-lori-badge over-cap">${tm.short}: <strong>${val}</strong> (Asas:${bCap})</span>`;
+        }
+        return `<span class="dt-lori-badge">${tm.short}: <strong>${val}</strong></span>`;
+      });
+
+    const contPills = [];
+    if (ec.c20 > 0) contPills.push(`<span class="dt-cont-badge">20': <strong>${ec.c20}</strong></span>`);
+    if (ec.c40 > 0) contPills.push(`<span class="dt-cont-badge">40'HC: <strong>${ec.c40}</strong></span>`);
+
+    const badgeStr = isBase
+      ? '<span class="dt-tag-base">MUATAN ASAS</span>'
+      : (overFlag ? '<span class="dt-tag-over">MELEBIHI KAPASITI</span>' : '');
+
+    const allPills = [...truckPills, ...contPills].join(' ') || '-';
+    return `<tr class="dt-click-row ${overFlag ? 'dt-row-over' : ''}" data-art="${esc(r.article)}" data-size="${esc(r.size || '')}" onclick="selectLoriRow(this.dataset.art, this.dataset.size)" title="Klik untuk kira lori bagi item ini">
+      <td>${esc(formatSheetDate(r.loadingTime))}</td>
+      <td><strong>${esc(r.article)}</strong>${badgeStr}</td>
+      <td>${esc(r.code)}</td>
+      <td>${esc(r.size || '-')}</td>
+      <td>${r.gw || '-'}</td>
+      <td><div style="display:flex;flex-wrap:wrap;gap:4px;">${allPills}</div></td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="6" style="text-align:center;color:#64748b;">Tiada rekod Article Out sepadan.</td></tr>`;
 
   renderTableFooter('loriFooter', 'lori', shown.length, list.length, 'renderLori');
 }
@@ -3809,9 +4867,11 @@ function renderCatalogSheetSummary(catalog, activeSheet) {
 
 function sendCatalogItemToMix(key) {
   if (!key) return;
+  const foundItem = allCatalog().find(r => getItemKey(r) === key) || null;
+  if (!foundItem) return;
   const wasFull = mixRows.length >= 5;
   if (wasFull) mixRows.pop();
-  mixRows.push({ qty: 10, key });
+  mixRows.push({ qty: 10, key: '', itemRef: foundItem });
   switchTab('campuran');
   if (wasFull) {
     toast('Muatan Campuran penuh (maks 5 baris) — baris ke-5 diganti dengan item baharu.', 3200);
@@ -3860,7 +4920,9 @@ function renderCatalog() {
         const gwDisp = (r.gw !== null && r.gw !== undefined && r.gw !== '') ? esc(r.gw) : '-';
         const c20Disp = (r.c20 !== null && r.c20 !== undefined && r.c20 !== '') ? esc(r.c20) : '-';
         const c40Disp = (r.c40 !== null && r.c40 !== undefined && r.c40 !== '') ? esc(r.c40) : '-';
-        const canSend = !normH(r.sheet).includes('article out') && ((r.c40 > 0) || (r.c20 > 0));
+        const ec = getEffectiveContainerCap(r);
+        const hasTrucks = r.trucks && Object.values(r.trucks).some(v => v && v > 0);
+        const canSend = (ec.c40 > 0) || (ec.c20 > 0) || hasTrucks;
         const rowAttr = canSend
           ? `class="dt-click-row" data-item-key="${esc(getItemKey(r))}" title="Klik untuk terus hantar ke Muatan Campuran"`
           : '';
@@ -4923,7 +5985,7 @@ function copyDrawWA() {
     ? `\nJumlah Anggaran Berat: *${Math.round(m.totalKg).toLocaleString()} kg* (${getWeightStatusText(m.totalKg, 25000)})`
     : '';
 
-  copyWA(`*PELAN LUKISAN SUSUNAN KONTENA (DESKTOP V1.39)*\nKontena: *${m.dim.label}* (${m.dim.w}m × ${m.dim.h}m × ${m.dim.l}m)${knifeSummary}\nPanjang Roll: *${m.rollLen}m* (${m.folds} fold memanjang)\n${breakdown}\nJumlah Keseluruhan: *${m.totalCount} unit* (${m.faceCount} unit/keratan)${weightSummary}`);
+  copyWA(`*PELAN LUKISAN SUSUNAN KONTENA (DESKTOP V1.40)*\nKontena: *${m.dim.label}* (${m.dim.w}m × ${m.dim.h}m × ${m.dim.l}m)${knifeSummary}\nPanjang Roll: *${m.rollLen}m* (${m.folds} fold memanjang)\n${breakdown}\nJumlah Keseluruhan: *${m.totalCount} unit* (${m.faceCount} unit/keratan)${weightSummary}`);
 }
 
 function onModalTabChange() {
@@ -4981,8 +6043,8 @@ function clearAddModalFields() {
 
 function commitLocalRecord(rec, isAO, addToPending) {
   if (isAO) {
-    aoData.unshift(buildPendingAoRow(rec));
-    localStorage.setItem(K_AO, JSON.stringify(aoData));
+    baseAoData.unshift(buildPendingAoRow(rec));
+    localStorage.setItem(K_AO, JSON.stringify(baseAoData));
     catData.unshift(buildPendingAoCatRow(rec));
     localStorage.setItem(K_CAT, JSON.stringify(catData));
   } else {
@@ -4993,6 +6055,7 @@ function commitLocalRecord(rec, isAO, addToPending) {
     pendingRecords.push(rec);
     savePendingQueue();
   }
+  rebuildAoData();
   invalidateCatalogCache();
   updatePill();
   populateSelects();
@@ -5151,8 +6214,8 @@ function importJson() {
 
     const existingManIds = new Set(manData.map(r => str(r?.id)).filter(Boolean));
     const existingManKeys = new Set(manData.map(r => cleanKey([r?.article, r?.code, r?.size])).filter(Boolean));
-    const existingAoIds = new Set(aoData.map(r => str(r?.id)).filter(Boolean));
-    const existingAoSigs = new Set(aoData.map(r => getAoSignature(r)).filter(Boolean));
+    const existingAoIds = new Set(baseAoData.map(r => str(r?.id)).filter(Boolean));
+    const existingAoSigs = new Set(baseAoData.map(r => getAoSignature(r)).filter(Boolean));
 
     let addedMan = 0;
     let addedAo = 0;
@@ -5200,13 +6263,14 @@ function importJson() {
     }
     if (toAddAo.length) {
       toAddAo.forEach(rec => {
-        aoData.unshift(buildPendingAoRow(rec));
+        baseAoData.unshift(buildPendingAoRow(rec));
         catData.unshift(buildPendingAoCatRow(rec));
       });
-      localStorage.setItem(K_AO, JSON.stringify(aoData));
+      localStorage.setItem(K_AO, JSON.stringify(baseAoData));
       localStorage.setItem(K_CAT, JSON.stringify(catData));
     }
 
+    rebuildAoData();
     invalidateCatalogCache();
     if (area) area.value = '';
     updatePill();
@@ -5241,7 +6305,7 @@ async function onExcelFile(ev) {
   };
   reader.onload = e => {
     const prevCat = catData;
-    const prevAo = aoData;
+    const prevAo = baseAoData;
     const prevLk = lkData;
     const prevFab = fabData;
     try {
@@ -5251,7 +6315,7 @@ async function onExcelFile(ev) {
       }
 
       catData = [];
-      aoData = [];
+      baseAoData = [];
       lkData = [];
 
       wb.SheetNames.forEach(s => {
@@ -5261,14 +6325,15 @@ async function onExcelFile(ev) {
         parseRowsBySheet(s, rows);
       });
 
-      if (!catData.length && !aoData.length && !lkData.length) {
+      if (!catData.length && !baseAoData.length && !lkData.length) {
         throw new Error('Tiada data rekod yang sah ditemui dalam fail Excel.');
       }
 
       reconcilePendingWithSyncedSheet(false);
+      rebuildAoData();
       invalidateCatalogCache();
       localStorage.setItem(K_CAT, JSON.stringify(catData));
-      localStorage.setItem(K_AO, JSON.stringify(aoData));
+      localStorage.setItem(K_AO, JSON.stringify(baseAoData));
       localStorage.setItem(K_LK, JSON.stringify(lkData));
       updatePill();
       populateSelects();
@@ -5278,9 +6343,10 @@ async function onExcelFile(ev) {
     } catch (err) {
       // Pulihkan data asal jika fail rosak atau gagal diproses
       catData = prevCat;
-      aoData = prevAo;
+      baseAoData = prevAo;
       lkData = prevLk;
       fabData = prevFab;
+      rebuildAoData();
       invalidateCatalogCache();
       toast(`Gagal proses fail Excel: ${err && err.message ? err.message : 'Format fail tidak disokong.'}`);
     }
