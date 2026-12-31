@@ -1952,6 +1952,8 @@ let gabRows = [{ qty: 20, key: '' }, { qty: 15, key: '' }];
 let mixRows = [{ qty: 20, key: '', itemRef: null }, { qty: 10, key: '', itemRef: null }];
 let kombFilter = 'ALL';
 let isSyncBusy = false;
+let syncSeq = 0;
+let pendingSyncNotify = null;
 let isSaveBusy = false;
 let lastLoriRecText = '';
 
@@ -1973,18 +1975,29 @@ const isDateLikeCell = val => {
   return /^\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}$/.test(s) || /^\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}(?:T.*)?$/.test(s);
 };
 
+function isValidCalendarDate(y, mo, d) {
+  if (y < 1900 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(y, mo - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === mo - 1 && dt.getDate() === d;
+}
+
 function parseRecordDateScore(dStr) {
   const s = str(dStr);
   if (!s || s === '-') return 0;
   let m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
   if (m) {
+    const a = parseInt(m[1], 10);
+    const b = parseInt(m[2], 10);
     let yr = parseInt(m[3], 10);
     if (yr < 100) yr += 2000;
-    return new Date(yr, parseInt(m[2], 10) - 1, parseInt(m[1], 10)).getTime() || 0;
+    if (isValidCalendarDate(yr, b, a)) return new Date(yr, b - 1, a).getTime();
+    if (b > 12 && a <= 12 && isValidCalendarDate(yr, a, b)) return new Date(yr, a - 1, b).getTime();
+    return 0;
   }
   m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
   if (m) {
-    return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10)).getTime() || 0;
+    const yr = parseInt(m[1], 10), mo = parseInt(m[2], 10), d = parseInt(m[3], 10);
+    return isValidCalendarDate(yr, mo, d) ? new Date(yr, mo - 1, d).getTime() : 0;
   }
   const parsed = Date.parse(s);
   return Number.isNaN(parsed) ? 0 : parsed;
@@ -2161,6 +2174,15 @@ function safeParse(key, fallback) {
   }
 }
 
+function safeSetItem(key, val) {
+  try {
+    localStorage.setItem(key, val);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
 function registerPwaWorker() {
   if (!('serviceWorker' in navigator)) return;
 
@@ -2197,6 +2219,17 @@ function registerPwaWorker() {
 }
 
 function getTodayFormatted() {
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Kuala_Lumpur',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric'
+    }).formatToParts(new Date());
+    const map = {};
+    parts.forEach(p => { if (p.type !== 'literal') map[p.type] = p.value; });
+    if (map.day && map.month && map.year) return `${map.day}/${map.month}/${map.year}`;
+  } catch (ignore) {}
   const d = new Date();
   const dd = String(d.getDate()).padStart(2, '0');
   const mm = String(d.getMonth() + 1).padStart(2, '0');
@@ -2468,7 +2501,7 @@ function renderActivePage(name) {
 }
 
 function savePendingQueue() {
-  localStorage.setItem(K_PENDING, JSON.stringify(pendingRecords));
+  safeSetItem(K_PENDING, JSON.stringify(pendingRecords));
 }
 
 function buildPendingAoRow(rec) {
@@ -2576,7 +2609,7 @@ function reconcilePendingWithSyncedSheet(pruneConfirmed = false) {
       }
     }
   });
-  if (manChanged) localStorage.setItem(K_MAN, JSON.stringify(manData));
+  if (manChanged) safeSetItem(K_MAN, JSON.stringify(manData));
 }
 
 let _catCacheRef = null, _manCacheRef = null, _catCacheLen = -1, _manCacheLen = -1, _catCacheFirst = null, _manCacheFirst = null;
@@ -2730,7 +2763,7 @@ function parseFabSheetRows(sheetName, rows, deferSave = false) {
       });
     }
 
-    if (L > 0 && W > 0 && H > 0) {
+    if (L > 0 && W > 0 && H > 0 && ((c20 > 0) || (c40 > 0))) {
       fabList.push({ article: art || code, code: code || art, size: sizeTxt, L, W, H, c20, c40, gw });
     }
 
@@ -2748,7 +2781,7 @@ function parseFabSheetRows(sheetName, rows, deferSave = false) {
 
   if (fabList.length) {
     fabData = fabList;
-    if (!deferSave) localStorage.setItem(K_FAB, JSON.stringify(fabData));
+    if (!deferSave) safeSetItem(K_FAB, JSON.stringify(fabData));
   }
   return catList;
 }
@@ -3420,17 +3453,47 @@ function parseRowsBySheet(sheetName, rows, batchOut = null) {
   const deferSave = Array.isArray(batchOut);
 
   if (sLow.includes('log kombinasi')) {
-    const hIdx = findHeaderIdx(rows, 8);
-    lkData = rows.slice(hIdx + 1).filter(r => r && (str(r[1]) || str(r[4]))).map(r => ({
-      tarikh: str(r[0]) || '-',
-      kod: str(r[1]),
-      saiz: str(r[2]),
-      kenderaan: str(r[3]),
-      kombinasi: str(r[4]),
-      jumlahRoll: num(r[5]),
-      catatan: str(r[6]),
-      isMasterRule: str(r[1]).toLowerCase().includes('rujukan') || str(r[1]).toLowerCase().includes('standard')
-    }));
+    let hIdx = 0;
+    const col = { tarikh: 0, kod: 1, saiz: 2, kenderaan: 3, kombinasi: 4, jumlahRoll: 5, catatan: 6 };
+    for (let i = 0; i < Math.min(rows.length, 6); i++) {
+      const lower = (rows[i] || []).map(normH);
+      if (lower.some(h => h.includes('kod produk') || h.includes('kombinasi') || h.includes('kenderaan'))) {
+        hIdx = i;
+        lower.forEach((h, idx) => {
+          if (h.includes('tarikh') || h === 'date') col.tarikh = idx;
+          else if (h.includes('kod')) col.kod = idx;
+          else if (h.includes('saiz') || h === 'size') col.saiz = idx;
+          else if (h.includes('kenderaan') || h.includes('lori')) col.kenderaan = idx;
+          else if (h.includes('kombinasi')) col.kombinasi = idx;
+          else if (h.includes('jumlah')) col.jumlahRoll = idx;
+          else if (h.includes('catatan') || h.includes('nota')) col.catatan = idx;
+        });
+        break;
+      }
+    }
+    const parsedLk = [];
+    for (let i = hIdx + 1; i < rows.length; i++) {
+      const r = rows[i];
+      if (!r || r.every(c => !str(c))) continue;
+      const kod = str(r[col.kod]);
+      const kombinasi = str(r[col.kombinasi]);
+      if (!kod && !kombinasi) continue;
+      if (kod.toLowerCase() === 'kod produk utama') continue;
+      const kenderaan = str(r[col.kenderaan]);
+      const kodLow = kod.toLowerCase();
+      const kendLow = kenderaan.toLowerCase();
+      parsedLk.push({
+        tarikh: str(r[col.tarikh]) || '-',
+        kod,
+        saiz: str(r[col.saiz]),
+        kenderaan,
+        kombinasi,
+        jumlahRoll: num(r[col.jumlahRoll]),
+        catatan: str(r[col.catatan]),
+        isMasterRule: kodLow.includes('rujukan') || kodLow.includes('standard') || kendLow.includes('rujukan umum')
+      });
+    }
+    lkData = parsedLk;
     return;
   }
 
@@ -3439,7 +3502,7 @@ function parseRowsBySheet(sheetName, rows, batchOut = null) {
     const res = parseUniformSheetV4(sheetName, rows);
     if (res.fab.length) {
       fabData = res.fab;
-      if (!deferSave) localStorage.setItem(K_FAB, JSON.stringify(fabData));
+      if (!deferSave) safeSetItem(K_FAB, JSON.stringify(fabData));
     }
     if (sLow.includes('article out')) {
       baseAoData = res.ao;
@@ -3510,7 +3573,7 @@ function parseRowsBySheet(sheetName, rows, batchOut = null) {
   else catData = catData.filter(x => x.sheet !== sheetName).concat(parsed);
 }
 
-async function fetchWithTimeout(url, options = {}, timeoutMs = 20000) {
+async function fetchWithTimeout(url, options = {}, timeoutMs = 25000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -3552,7 +3615,7 @@ async function postRecordsToSheet(records, authOverride = null) {
     redirect: 'follow',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify(bodyObj)
-  }, 20000);
+  }, 25000);
 
   const rawText = await resp.text();
   let json;
@@ -3594,8 +3657,12 @@ function removeConfirmedPending(sentList, result) {
 }
 
 async function syncSheet(notify = false) {
-  if (isSyncBusy) return;
+  if (isSyncBusy) {
+    pendingSyncNotify = (pendingSyncNotify === true) ? true : Boolean(notify);
+    return;
+  }
   isSyncBusy = true;
+  const mySeq = ++syncSeq;
   const btn = document.getElementById('dtBtnSync');
   const dot = document.getElementById('dtSyncDot');
   const txt = document.getElementById('dtSyncText');
@@ -3628,9 +3695,17 @@ async function syncSheet(notify = false) {
     if (notify) qs.push('force=1');
     const fetchUrl = `${url}${url.includes('?') ? '&' : '?'}${qs.join('&')}`;
 
-    const resp = await fetchWithTimeout(fetchUrl, { redirect: 'follow' }, 20000);
+    const resp = await fetchWithTimeout(fetchUrl, { redirect: 'follow' }, 25000);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status} daripada Apps Script`);
     const json = await resp.json();
     if (!json.ok || !json.sheets) throw new Error(json.error || 'Respons tidak sah');
+
+    // Jika rekod baharu disimpan sementara GET ini berjalan, abaikan snapshot basi & segerak semula
+    if (mySeq !== syncSeq) {
+      pendingSyncNotify = (pendingSyncNotify === true) ? true : Boolean(notify);
+      return;
+    }
+
     const nextCat = [];
     const prevFabRef = fabData;
     baseAoData = [];
@@ -3640,11 +3715,11 @@ async function syncSheet(notify = false) {
     rebuildAoData();
     invalidateCatalogCache();
     const now = new Date().toISOString();
-    if (fabData !== prevFabRef) localStorage.setItem(K_FAB, JSON.stringify(fabData));
-    localStorage.setItem(K_CAT, JSON.stringify(catData));
-    localStorage.setItem(K_AO, JSON.stringify(baseAoData));
-    localStorage.setItem(K_LK, JSON.stringify(lkData));
-    localStorage.setItem(K_SYNC, now);
+    if (fabData !== prevFabRef) safeSetItem(K_FAB, JSON.stringify(fabData));
+    safeSetItem(K_CAT, JSON.stringify(catData));
+    safeSetItem(K_AO, JSON.stringify(baseAoData));
+    safeSetItem(K_LK, JSON.stringify(lkData));
+    safeSetItem(K_SYNC, now);
     dot.className = pendingRecords.length ? 'dt-dot' : 'dt-dot live';
     const pendLabel = pendingRecords.length ? ` • ${pendingRecords.length} belum hantar` : '';
     txt.textContent = `Live Sync (${allCatalog().length} item • ${lkData.length} log${pendLabel})`;
@@ -3668,14 +3743,19 @@ async function syncSheet(notify = false) {
     txt.textContent = `Mod Cache (${allCatalog().length} item${pendLabel})`;
     updatePill();
     if (notify) {
-      const msg = e && e.message && e.message.toLowerCase().includes('token')
-        ? e.message
+      const msg = e && e.message
+        ? `Gagal sync terus (${e.message}) — guna data cache/seed.`
         : 'Gagal sync terus — guna data cache/seed.';
       toast(msg);
     }
   } finally {
     btn.disabled = false;
     isSyncBusy = false;
+    if (pendingSyncNotify !== null) {
+      const nextNotify = pendingSyncNotify;
+      pendingSyncNotify = null;
+      syncSheet(nextNotify);
+    }
   }
 }
 
@@ -3768,8 +3848,10 @@ function calcEstimator() {
 
   if (matches.length) {
     isRealFab = true;
-    p40 = Math.round(matches.reduce((a, b) => a + (b.c40 || th40), 0) / matches.length);
-    p20 = Math.round(matches.reduce((a, b) => a + (b.c20 || th20), 0) / matches.length);
+    const c40Vals = matches.map(m => m.c40).filter(v => v > 0);
+    const c20Vals = matches.map(m => m.c20).filter(v => v > 0);
+    p40 = c40Vals.length ? Math.round(c40Vals.reduce((a, b) => a + b, 0) / c40Vals.length) : th40;
+    p20 = c20Vals.length ? Math.round(c20Vals.reduce((a, b) => a + b, 0) / c20Vals.length) : th20;
     document.getElementById('dtMatchBadge').textContent = `${matches.length} REKOD FAB`;
     if (logicNoteEl) {
       logicNoteEl.innerHTML = `<strong>Sumber Utama:</strong> Menggunakan ${matches.length} padanan sebenar dalam <em>Fab (Internal)</em> (toleransi ±0.05m).`;
@@ -6379,12 +6461,12 @@ function openBackupModal() {
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
 function saveApiUrl() {
-  localStorage.setItem(K_API, document.getElementById('apiUrlInput').value.trim());
+  safeSetItem(K_API, document.getElementById('apiUrlInput').value.trim());
   const nEl = document.getElementById('apiStaffName');
   const cEl = document.getElementById('apiStaffCode');
   if (nEl) {
     const nm = str(nEl.value).toUpperCase();
-    if (nm) localStorage.setItem(K_STAFF_NAME, nm);
+    if (nm) safeSetItem(K_STAFF_NAME, nm);
     else localStorage.removeItem(K_STAFF_NAME);
   }
   if (cEl) {
@@ -6406,12 +6488,12 @@ function clearAddModalFields() {
 function commitLocalRecord(rec, isAO, addToPending) {
   if (isAO) {
     baseAoData.unshift(buildPendingAoRow(rec));
-    localStorage.setItem(K_AO, JSON.stringify(baseAoData));
+    safeSetItem(K_AO, JSON.stringify(baseAoData));
     catData.unshift(buildPendingAoCatRow(rec));
-    localStorage.setItem(K_CAT, JSON.stringify(catData));
+    safeSetItem(K_CAT, JSON.stringify(catData));
   } else {
     manData.unshift(rec);
-    localStorage.setItem(K_MAN, JSON.stringify(manData));
+    safeSetItem(K_MAN, JSON.stringify(manData));
   }
   if (addToPending) {
     pendingRecords.push(rec);
@@ -6445,21 +6527,35 @@ async function saveNewRecord() {
     return;
   }
 
+  const posNum = v => { const n = num(v); return (n !== null && n > 0) ? n : null; };
   const isAO = targetTab === 'Article Out';
   const sizeVal = str(document.getElementById('mSize').value);
-  const gwVal = num(document.getElementById('mGw').value);
+  const gwVal = posNum(document.getElementById('mGw').value);
   const sus40Val = isAO ? '' : str(document.getElementById('mSus40')?.value);
   const noteVal = str(document.getElementById('mNote').value);
   const dateStr = getTodayFormatted();
 
   const trucks = isAO ? {
-    t1: num(document.getElementById('mT1').value),
-    t3: num(document.getElementById('mT3').value),
-    t5: num(document.getElementById('mT5').value),
-    t10: num(document.getElementById('mT10').value),
-    tr20: num(document.getElementById('mTr20').value),
-    tr40: num(document.getElementById('mTr40').value)
+    t1: posNum(document.getElementById('mT1').value),
+    t3: posNum(document.getElementById('mT3').value),
+    t5: posNum(document.getElementById('mT5').value),
+    t10: posNum(document.getElementById('mT10').value),
+    tr20: posNum(document.getElementById('mTr20').value),
+    tr40: posNum(document.getElementById('mTr40').value)
   } : null;
+
+  const c20Val = isAO ? null : posNum(document.getElementById('mC20').value);
+  const c40Val = isAO ? null : posNum(document.getElementById('mC40').value);
+
+  if (isAO) {
+    if (!trucks.t1 && !trucks.t3 && !trucks.t5 && !trucks.t10 && !trucks.tr20 && !trucks.tr40) {
+      toast('Isi sekurang-kurangnya satu kapasiti lori!');
+      return;
+    }
+  } else if (c20Val === null && c40Val === null) {
+    toast("Isi Kapasiti 20' atau 40'HC!");
+    return;
+  }
 
   const gToLSummary = isAO ? [
     trucks.t1 ? `1T:${trucks.t1}` : '',
@@ -6478,8 +6574,8 @@ async function saveNewRecord() {
     code,
     size: sizeVal,
     gw: gwVal,
-    c20: isAO ? null : num(document.getElementById('mC20').value),
-    c40: isAO ? null : num(document.getElementById('mC40').value),
+    c20: c20Val,
+    c40: c40Val,
     susunan40: sus40Val,
     trucks,
     gToLSummary,
@@ -6496,7 +6592,7 @@ async function saveNewRecord() {
     return;
   }
 
-  localStorage.setItem(K_STAFF_NAME, staffName);
+  safeSetItem(K_STAFF_NAME, staffName);
   sessionStorage.setItem(K_STAFF_CODE, staffCode);
 
   const btn = document.getElementById('btnSaveRecord');
@@ -6509,6 +6605,7 @@ async function saveNewRecord() {
 
   try {
     await postRecordsToSheet([rec], { staffName, staffCode });
+    syncSeq++; // Batalkan sebarang respons doGet basi yang dimulakan sebelum simpanan ini
     commitLocalRecord(rec, isAO, false);
     clearAddModalFields();
     closeModal('addModal');
@@ -6572,7 +6669,10 @@ function importJson() {
   }
   try {
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) throw new Error('JSON mesti berbentuk senarai (array).');
+    const incoming = Array.isArray(parsed)
+      ? parsed
+      : (parsed && Array.isArray(parsed.customRecords) ? parsed.customRecords : null);
+    if (!incoming) throw new Error('JSON mesti berbentuk senarai (array) atau objek backup customRecords.');
 
     const existingManIds = new Set(manData.map(r => str(r?.id)).filter(Boolean));
     const existingManKeys = new Set(manData.map(r => cleanKey([r?.article, r?.code, r?.size])).filter(Boolean));
@@ -6584,7 +6684,7 @@ function importJson() {
     const toAddMan = [];
     const toAddAo = [];
 
-    parsed.forEach(item => {
+    incoming.forEach(item => {
       if (!item || typeof item !== 'object') return;
       const art = str(item.article);
       const code = str(item.code);
@@ -6621,15 +6721,15 @@ function importJson() {
 
     if (toAddMan.length) {
       manData = toAddMan.concat(manData);
-      localStorage.setItem(K_MAN, JSON.stringify(manData));
+      safeSetItem(K_MAN, JSON.stringify(manData));
     }
     if (toAddAo.length) {
       toAddAo.forEach(rec => {
         baseAoData.unshift(buildPendingAoRow(rec));
         catData.unshift(buildPendingAoCatRow(rec));
       });
-      localStorage.setItem(K_AO, JSON.stringify(baseAoData));
-      localStorage.setItem(K_CAT, JSON.stringify(catData));
+      safeSetItem(K_AO, JSON.stringify(baseAoData));
+      safeSetItem(K_CAT, JSON.stringify(catData));
     }
 
     rebuildAoData();
@@ -6695,10 +6795,10 @@ async function onExcelFile(ev) {
       reconcilePendingWithSyncedSheet(false);
       rebuildAoData();
       invalidateCatalogCache();
-      if (fabData !== prevFab) localStorage.setItem(K_FAB, JSON.stringify(fabData));
-      localStorage.setItem(K_CAT, JSON.stringify(catData));
-      localStorage.setItem(K_AO, JSON.stringify(baseAoData));
-      localStorage.setItem(K_LK, JSON.stringify(lkData));
+      if (fabData !== prevFab) safeSetItem(K_FAB, JSON.stringify(fabData));
+      safeSetItem(K_CAT, JSON.stringify(catData));
+      safeSetItem(K_AO, JSON.stringify(baseAoData));
+      safeSetItem(K_LK, JSON.stringify(lkData));
       updatePill();
       populateSelects();
       refreshActivePage();
