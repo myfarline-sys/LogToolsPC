@@ -2615,6 +2615,8 @@ function reconcilePendingWithSyncedSheet(pruneConfirmed = false) {
 let _catCacheRef = null, _manCacheRef = null, _catCacheLen = -1, _manCacheLen = -1, _catCacheFirst = null, _manCacheFirst = null;
 let _catalogCache = null;
 let _validItemsCache = null;
+let _validMultiCacheCont = null;
+let _validMultiCacheAll = null;
 
 function invalidateCatalogCache() {
   _catCacheRef = null;
@@ -2625,6 +2627,8 @@ function invalidateCatalogCache() {
   _manCacheFirst = null;
   _catalogCache = null;
   _validItemsCache = null;
+  _validMultiCacheCont = null;
+  _validMultiCacheAll = null;
   _effCapIndex = null;
   _effCapCache = new WeakMap();
 }
@@ -2661,6 +2665,8 @@ function allCatalog() {
   // 3. Gabungkan dan tapis helaian sistem / dashboard / kalkulator
   _catalogCache = [...uniqueManData, ...catData].filter(r => !isIgnoredSheetV4(r.sheet));
   _validItemsCache = null;
+  _validMultiCacheCont = null;
+  _validMultiCacheAll = null;
   _effCapIndex = null;
   _effCapCache = new WeakMap();
   _catCacheRef = catData;
@@ -3267,7 +3273,7 @@ function isUniformV4Header(rows) {
 }
 
 function parseUniformSheetV4(sheetName, rows) {
-  const out = { fab: [], cat: [], ao: [], lk: [] };
+  const out = { fab: [], cat: [], ao: [] };
   if (!Array.isArray(rows) || rows.length < 2) return out;
   if (isIgnoredSheetV4(sheetName)) return out;
 
@@ -3940,12 +3946,18 @@ function copyEstimatorEmail() {
 }
 
 function getValidMultiItems(contOnly = false) {
-  return allCatalog().filter(r => {
+  const catalog = allCatalog();
+  if (contOnly && _validMultiCacheCont !== null) return _validMultiCacheCont;
+  if (!contOnly && _validMultiCacheAll !== null) return _validMultiCacheAll;
+  const filtered = catalog.filter(r => {
     const ec = getEffectiveContainerCap(r);
     const hasCont = (ec.c40 > 0) || (ec.c20 > 0);
     if (contOnly) return hasCont;
     return hasCont || (r.trucks && Object.values(r.trucks).some(v => v && v > 0));
   });
+  if (contOnly) _validMultiCacheCont = filtered;
+  else _validMultiCacheAll = filtered;
+  return filtered;
 }
 
 function validItems() {
@@ -3953,9 +3965,9 @@ function validItems() {
   if (_validItemsCache !== null) return _validItemsCache;
   const seen = new Set();
   _validItemsCache = catalog.filter(r => {
-    if (isAoTabName(r.sheet)) return false;
-    if (!((r.c40 > 0) || (r.c20 > 0))) return false;
-    const k = getItemKey(r);
+    const ec = getEffectiveContainerCap(r);
+    if (!((ec.c40 > 0) || (ec.c20 > 0))) return false;
+    const k = getMultiItemKey(r, 'CONT');
     if (seen.has(k)) return false;
     seen.add(k);
     return true;
@@ -3990,12 +4002,16 @@ function addMixRow() {
 
 function buildGabRowBreakdownHtml(it, qty) {
   if (!it || !qty || qty <= 0) return 'Masukkan kuantiti untuk lihat pecahan nisbah baris.';
-  const r40 = it.c40 > 0 ? (qty / it.c40) : null;
-  const r20 = it.c20 > 0 ? (qty / it.c20) : null;
-  const rowKg = it.gw ? Math.round(qty * it.gw) : null;
+  const ec = getEffectiveContainerCap(it);
+  const c40 = ec.c40 || 0;
+  const c20 = ec.c20 || 0;
+  const unitGw = it.gw || ec.gw;
+  const r40 = c40 > 0 ? (qty / c40) : null;
+  const r20 = c20 > 0 ? (qty / c20) : null;
+  const rowKg = unitGw ? Math.round(qty * unitGw) : null;
 
-  const p40Txt = r40 !== null ? `${qty} / ${it.c40} = <strong>${r40.toFixed(2)}</strong> kontena (40')` : "40': -";
-  const p20Txt = r20 !== null ? `${qty} / ${it.c20} = <strong>${r20.toFixed(2)}</strong> kontena (20')` : "20': -";
+  const p40Txt = r40 !== null ? `${qty} / ${c40} = <strong>${r40.toFixed(2)}</strong> kontena (40')` : "40': -";
+  const p20Txt = r20 !== null ? `${qty} / ${c20} = <strong>${r20.toFixed(2)}</strong> kontena (20')` : "20': -";
   const kgTxt = rowKg !== null ? ` • Angg. Berat: <strong>${rowKg.toLocaleString()} kg</strong>` : ' • Angg. Berat: -';
   const szTxt = it.size ? ` • Saiz: <strong>${esc(it.size)}</strong>` : '';
   return `${p40Txt} | ${p20Txt}${kgTxt}${szTxt}`;
@@ -4098,9 +4114,11 @@ function recalcGabunganOnly() {
     if (metaEl) metaEl.innerHTML = buildGabRowBreakdownHtml(it, row.qty);
 
     if (it && row.qty > 0) {
-      if (it.c40 > 0) s40 += row.qty / it.c40;
-      if (it.c20 > 0) s20 += row.qty / it.c20;
-      if (it.gw) kg += row.qty * it.gw;
+      const ec = getEffectiveContainerCap(it);
+      if (ec.c40 > 0) s40 += row.qty / ec.c40;
+      if (ec.c20 > 0) s20 += row.qty / ec.c20;
+      const unitGw = it.gw || ec.gw;
+      if (unitGw) kg += row.qty * unitGw;
       if (`${it.article} ${it.code}`.toUpperCase().includes('KE2300')) keFlag = true;
     }
   });
@@ -4124,21 +4142,23 @@ function renderGabungan() {
   const list = validItems();
   const q = (document.getElementById('gabSearch').value || '').toLowerCase().trim();
   const filtered = list.filter(r => !q || `${r.article} ${r.code} ${r.size}`.toLowerCase().includes(q));
-  const baseOptions = (filtered.length ? filtered : list).slice(0, 120);
+  const baseOptions = filtered.length ? filtered : list;
+  const baseOptEntries = baseOptions.map(item => {
+    const key = getItemKey(item);
+    return { key, escKey: esc(key), label: esc(formatItemLabel(item)) };
+  });
+  const baseOptKeys = new Set(baseOptEntries.map(o => o.key));
 
   document.getElementById('gabRows').innerHTML = gabRows.map((row, i) => {
     const selectedItem = findItemByKey(list, row.key, i);
     if (selectedItem && !row.key) row.key = getItemKey(selectedItem);
     const selectedKey = getItemKey(selectedItem);
 
-    const rowOptions = (selectedItem && !baseOptions.some(it => getItemKey(it) === selectedKey))
-      ? [selectedItem, ...baseOptions]
-      : baseOptions;
-
-    const opts = rowOptions.map(item => {
-      const k = getItemKey(item);
-      return `<option value="${esc(k)}" ${k === selectedKey ? 'selected' : ''}>${esc(formatItemLabel(item))}</option>`;
-    }).join('');
+    let opts = '';
+    if (selectedItem && selectedKey && !baseOptKeys.has(selectedKey)) {
+      opts += `<option value="${esc(selectedKey)}" selected>${esc(formatItemLabel(selectedItem))}</option>`;
+    }
+    opts += baseOptEntries.map(o => `<option value="${o.escKey}" ${o.key === selectedKey ? 'selected' : ''}>${o.label}</option>`).join('');
 
     return `<div class="dt-row-block">
       <div class="dt-row-mix">
@@ -4164,14 +4184,16 @@ function getGabReportData() {
     const it = findItemByKey(list, row.key, i);
     if (!it || row.qty <= 0) return null;
     totalUnits += row.qty;
-    const r40 = it.c40 > 0 ? (row.qty / it.c40) : null;
-    const r20 = it.c20 > 0 ? (row.qty / it.c20) : null;
+    const ec = getEffectiveContainerCap(it);
+    const r40 = ec.c40 > 0 ? (row.qty / ec.c40) : null;
+    const r20 = ec.c20 > 0 ? (row.qty / ec.c20) : null;
     if (r40 !== null) s40 += r40;
     if (r20 !== null) s20 += r20;
-    const rowKg = it.gw ? Math.round(row.qty * it.gw) : null;
+    const unitGw = it.gw || ec.gw;
+    const rowKg = unitGw ? Math.round(row.qty * unitGw) : null;
     if (rowKg !== null) kg += rowKg;
     if (`${it.article} ${it.code}`.toUpperCase().includes('KE2300')) keFlag = true;
-    return { it, qty: row.qty, r40, r20, rowKg };
+    return { it, qty: row.qty, r40, r20, c40Cap: ec.c40 || 0, rowKg };
   }).filter(Boolean);
   const metrics = computeGabContainerMetrics(s40, s20, kg);
   return { kg, totalUnits, s40, s20, metrics, keFlag, rowsDetail };
@@ -4182,11 +4204,11 @@ function copyGabWA() {
   const gab40El = document.getElementById('gab40');
   const gab40MetaEl = document.getElementById('gab40Meta');
   const gab20El = document.getElementById('gab20');
-  const lines = rowsDetail.map(({ it, qty, r40, rowKg }) => {
+  const lines = rowsDetail.map(({ it, qty, r40, c40Cap, rowKg }) => {
     const rTxt = r40 !== null ? `${r40.toFixed(2)} (40')` : '-';
     const sz = it.size ? ` [${it.size}]` : '';
     const w = rowKg !== null ? `, ${rowKg.toLocaleString()} kg` : '';
-    return `• ${it.code || it.article}${sz}: ${qty} unit (${qty}/${it.c40 || '-'} = ${rTxt}${w})`;
+    return `• ${it.code || it.article}${sz}: ${qty} unit (${qty}/${c40Cap || '-'} = ${rTxt}${w})`;
   }).join('\n');
   const sopLine = keFlag ? '\n*SOP KE2300:* Wajib guna Forklift Pipe Attachment (3.8m) & rekod keselamatan.' : '';
   const effCont = metrics.cont40BySpace > 0 ? metrics.effCont40 : metrics.effCont20;
