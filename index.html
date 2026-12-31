@@ -2013,27 +2013,85 @@ function getLatestDateFromRows(rows) {
   return bestStr;
 }
 
+let _effCapIndex = null;
+let _effCapCache = new WeakMap();
+
+function getEffectiveCapIndex() {
+  const catalog = allCatalog();
+  if (_effCapIndex) return _effCapIndex;
+
+  const sorted = catalog
+    .filter(cat => cat && !isAoTabName(cat.sheet) && ((cat.c20 > 0) || (cat.c40 > 0) || (cat.gw > 0)))
+    .sort((a, b) => {
+      const score = x => normH(x.sheet).includes('woven') ? 0 : (x.sheet === 'MANUAL' || normH(x.sheet) === 'rekod app' ? 1 : 2);
+      return score(a) - score(b);
+    });
+
+  const byArt = new Map();
+  const byCodePrefix4 = new Map();
+
+  for (let i = 0; i < sorted.length; i++) {
+    const cat = sorted[i];
+    const artNorm = normMatchToken(cat.article);
+    const codeNorm = normMatchToken(cat.code);
+    const sizeNorm = normSizeKey(cat.size);
+    const entry = { cat, artNorm, codeNorm, sizeNorm, orderIdx: i };
+    if (artNorm) {
+      let arr = byArt.get(artNorm);
+      if (!arr) { arr = []; byArt.set(artNorm, arr); }
+      arr.push(entry);
+    }
+    if (codeNorm.length >= 4) {
+      const p4 = codeNorm.slice(0, 4);
+      let arr = byCodePrefix4.get(p4);
+      if (!arr) { arr = []; byCodePrefix4.set(p4, arr); }
+      arr.push(entry);
+    }
+  }
+
+  _effCapIndex = { byArt, byCodePrefix4 };
+  return _effCapIndex;
+}
+
 function getEffectiveContainerCap(r) {
-  let c20 = (r && r.c20 && r.c20 > 0) ? r.c20 : null;
-  let c40 = (r && r.c40 && r.c40 > 0) ? r.c40 : null;
-  let gw = (r && r.gw && r.gw > 0) ? r.gw : null;
+  if (!r) return { c20: null, c40: null, gw: null, source: '' };
+  allCatalog();
+  if (_effCapCache.has(r)) return _effCapCache.get(r);
+
+  let c20 = (r.c20 && r.c20 > 0) ? r.c20 : null;
+  let c40 = (r.c40 && r.c40 > 0) ? r.c40 : null;
+  let gw = (r.gw && r.gw > 0) ? r.gw : null;
   let source = (c20 || c40) ? (r.sheet || 'Article Out') : '';
 
-  if ((!c20 || !c40 || !gw) && r) {
+  if (!c20 || !c40 || !gw) {
     const rArtNorm = normMatchToken(r.article);
     const rCodeNorm = normMatchToken(r.code);
     const rSizeNorm = normSizeKey(r.size);
-    const candidates = allCatalog()
-      .filter(cat => cat !== r && !isAoTabName(cat.sheet) && ((cat.c20 > 0) || (cat.c40 > 0) || (cat.gw > 0)))
-      .sort((a, b) => {
-        const score = x => normH(x.sheet).includes('woven') ? 0 : (x.sheet === 'MANUAL' || normH(x.sheet) === 'rekod app' ? 1 : 2);
-        return score(a) - score(b);
-      });
+    const idx = getEffectiveCapIndex();
 
-    for (const cat of candidates) {
-      const catArtNorm = normMatchToken(cat.article);
-      const catCodeNorm = normMatchToken(cat.code);
-      const catSizeNorm = normSizeKey(cat.size);
+    const artHits = rArtNorm ? (idx.byArt.get(rArtNorm) || []) : [];
+    const codeHits = rCodeNorm.length >= 4 ? (idx.byCodePrefix4.get(rCodeNorm.slice(0, 4)) || []) : [];
+
+    let candidates;
+    if (artHits.length && codeHits.length) {
+      const seen = new Set();
+      candidates = [];
+      for (let i = 0; i < artHits.length; i++) {
+        const e = artHits[i];
+        if (!seen.has(e.orderIdx)) { seen.add(e.orderIdx); candidates.push(e); }
+      }
+      for (let i = 0; i < codeHits.length; i++) {
+        const e = codeHits[i];
+        if (!seen.has(e.orderIdx)) { seen.add(e.orderIdx); candidates.push(e); }
+      }
+      candidates.sort((a, b) => a.orderIdx - b.orderIdx);
+    } else {
+      candidates = artHits.length ? artHits : codeHits;
+    }
+
+    for (let i = 0; i < candidates.length; i++) {
+      const { cat, artNorm: catArtNorm, codeNorm: catCodeNorm, sizeNorm: catSizeNorm } = candidates[i];
+      if (cat === r) continue;
       const artMatch = rArtNorm && catArtNorm && rArtNorm === catArtNorm;
       const codeMatch = rCodeNorm && catCodeNorm && rCodeNorm.length >= 4 && (
         rCodeNorm === catCodeNorm || rCodeNorm.startsWith(catCodeNorm) || catCodeNorm.startsWith(rCodeNorm)
@@ -2048,7 +2106,10 @@ function getEffectiveContainerCap(r) {
       }
     }
   }
-  return { c20, c40, gw, source };
+
+  const result = { c20, c40, gw, source };
+  _effCapCache.set(r, result);
+  return result;
 }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&' + 'amp;',
@@ -2531,6 +2592,8 @@ function invalidateCatalogCache() {
   _manCacheFirst = null;
   _catalogCache = null;
   _validItemsCache = null;
+  _effCapIndex = null;
+  _effCapCache = new WeakMap();
 }
 
 function isCatalogCacheFresh() {
@@ -2565,6 +2628,8 @@ function allCatalog() {
   // 3. Gabungkan dan tapis helaian sistem / dashboard / kalkulator
   _catalogCache = [...uniqueManData, ...catData].filter(r => !isIgnoredSheetV4(r.sheet));
   _validItemsCache = null;
+  _effCapIndex = null;
+  _effCapCache = new WeakMap();
   _catCacheRef = catData;
   _manCacheRef = manData;
   _catCacheLen = catData.length;
@@ -2614,7 +2679,7 @@ function parseFabCapacityVal(raw, tag) {
   return num(s);
 }
 
-function parseFabSheetRows(sheetName, rows) {
+function parseFabSheetRows(sheetName, rows, deferSave = false) {
   const hIdx = findHeaderIdx(rows, 15);
   const headers = hIdx >= 0 && rows[hIdx] ? rows[hIdx].map(normH) : [];
   const idxArt = headers.findIndex(h => h === 'article' || h.includes('grade'));
@@ -2683,7 +2748,7 @@ function parseFabSheetRows(sheetName, rows) {
 
   if (fabList.length) {
     fabData = fabList;
-    localStorage.setItem(K_FAB, JSON.stringify(fabData));
+    if (!deferSave) localStorage.setItem(K_FAB, JSON.stringify(fabData));
   }
   return catList;
 }
@@ -2833,6 +2898,51 @@ function mapSaCatalogToLoriRows(saItems) {
   });
 }
 
+let _aoIndex = null;
+let _aoTruckCapCache = new WeakMap();
+let _aoBaselineCache = new WeakMap();
+
+function invalidateAoIndex() {
+  _aoIndex = null;
+  _aoTruckCapCache = new WeakMap();
+  _aoBaselineCache = new WeakMap();
+}
+
+function getAoIndex() {
+  if (_aoIndex) return _aoIndex;
+  const byCode = new Map();
+  const byArt = new Map();
+  const baseByArt = new Map();
+
+  for (let i = 0; i < aoData.length; i++) {
+    const ao = aoData[i];
+    if (!ao) continue;
+    const codeNorm = normMatchToken(ao.code);
+    const artNorm = normMatchToken(ao.article);
+    const sizeNorm = normSizeKey(ao.size);
+    const entry = { ao, codeNorm, artNorm, sizeNorm };
+
+    if (codeNorm.length >= 4) {
+      let arr = byCode.get(codeNorm);
+      if (!arr) { arr = []; byCode.set(codeNorm, arr); }
+      arr.push(entry);
+    }
+    if (artNorm) {
+      let arr = byArt.get(artNorm);
+      if (!arr) { arr = []; byArt.set(artNorm, arr); }
+      arr.push(entry);
+      if (isMuatanAsasRow(ao)) {
+        let bArr = baseByArt.get(artNorm);
+        if (!bArr) { bArr = []; baseByArt.set(artNorm, bArr); }
+        bArr.push(entry);
+      }
+    }
+  }
+
+  _aoIndex = { byCode, byArt, baseByArt };
+  return _aoIndex;
+}
+
 function rebuildAoData() {
   const merged = Array.isArray(baseAoData) ? [...baseAoData] : [];
   const saFromCat = catData.filter(r => normH(r.sheet).includes('sa (internal)'));
@@ -2850,6 +2960,7 @@ function rebuildAoData() {
     });
   }
   aoData = merged.length > 0 ? merged : [...SEED_ARTICLE_OUT];
+  invalidateAoIndex();
 }
 
 function parseArticleOutRows(sheetName, rows) {
@@ -3301,11 +3412,12 @@ function parseUniformSheetV4(sheetName, rows) {
   return out;
 }
 
-function parseRowsBySheet(sheetName, rows) {
+function parseRowsBySheet(sheetName, rows, batchOut = null) {
   if (!Array.isArray(rows) || rows.length < 2) return;
   if (isIgnoredSheetV4(sheetName)) return;
 
   const sLow = normH(sheetName);
+  const deferSave = Array.isArray(batchOut);
 
   if (sLow.includes('log kombinasi')) {
     const hIdx = findHeaderIdx(rows, 8);
@@ -3327,25 +3439,27 @@ function parseRowsBySheet(sheetName, rows) {
     const res = parseUniformSheetV4(sheetName, rows);
     if (res.fab.length) {
       fabData = res.fab;
-      localStorage.setItem(K_FAB, JSON.stringify(fabData));
+      if (!deferSave) localStorage.setItem(K_FAB, JSON.stringify(fabData));
     }
     if (sLow.includes('article out')) {
       baseAoData = res.ao;
     }
-    catData = catData.filter(x => x.sheet !== sheetName).concat(res.cat);
+    if (deferSave) batchOut.push(...res.cat);
+    else catData = catData.filter(x => x.sheet !== sheetName).concat(res.cat);
     return;
   }
 
   if (sLow.includes('article out')) {
     const { aoOut, catOut } = parseArticleOutRows(sheetName, rows);
     baseAoData = aoOut;
-    catData = catData.filter(x => x.sheet !== sheetName).concat(catOut);
+    if (deferSave) batchOut.push(...catOut);
+    else catData = catData.filter(x => x.sheet !== sheetName).concat(catOut);
     return;
   }
 
   let parsed = [];
   if (sLow.includes('fab')) {
-    parsed = parseFabSheetRows(sheetName, rows);
+    parsed = parseFabSheetRows(sheetName, rows, deferSave);
   } else if (sLow.includes('enquiry')) {
     parsed = parseEnquiryRows(sheetName, rows);
   } else if (sLow.includes('upcoming')) {
@@ -3392,7 +3506,8 @@ function parseRowsBySheet(sheetName, rows) {
     }
   }
 
-  catData = catData.filter(x => x.sheet !== sheetName).concat(parsed);
+  if (deferSave) batchOut.push(...parsed);
+  else catData = catData.filter(x => x.sheet !== sheetName).concat(parsed);
 }
 
 async function fetchWithTimeout(url, options = {}, timeoutMs = 20000) {
@@ -3516,13 +3631,16 @@ async function syncSheet(notify = false) {
     const resp = await fetchWithTimeout(fetchUrl, { redirect: 'follow' }, 20000);
     const json = await resp.json();
     if (!json.ok || !json.sheets) throw new Error(json.error || 'Respons tidak sah');
-    catData = [];
+    const nextCat = [];
+    const prevFabRef = fabData;
     baseAoData = [];
-    Object.keys(json.sheets).forEach(s => parseRowsBySheet(s, json.sheets[s]));
+    Object.keys(json.sheets).forEach(s => parseRowsBySheet(s, json.sheets[s], nextCat));
+    catData = nextCat;
     reconcilePendingWithSyncedSheet(true);
     rebuildAoData();
     invalidateCatalogCache();
     const now = new Date().toISOString();
+    if (fabData !== prevFabRef) localStorage.setItem(K_FAB, JSON.stringify(fabData));
     localStorage.setItem(K_CAT, JSON.stringify(catData));
     localStorage.setItem(K_AO, JSON.stringify(baseAoData));
     localStorage.setItem(K_LK, JSON.stringify(lkData));
@@ -4055,25 +4173,37 @@ function getTruckCapForCatalogItem(item, truckKey) {
   if (item.trucks && item.trucks[truckKey] > 0) return item.trucks[truckKey];
   if (item[truckKey] > 0) return item[truckKey];
 
+  let cached = _aoTruckCapCache.get(item);
+  if (cached && Object.prototype.hasOwnProperty.call(cached, truckKey)) {
+    return cached[truckKey];
+  }
+
   const rCodeNorm = normMatchToken(item.code);
   const rArtNorm = normMatchToken(item.article);
   const rSizeNorm = normSizeKey(item.size);
+  const idx = getAoIndex();
+  const codeHits = rCodeNorm.length >= 4 ? (idx.byCode.get(rCodeNorm) || []) : [];
+  const artHits = rArtNorm ? (idx.byArt.get(rArtNorm) || []) : [];
   let best = 0;
 
-  aoData.forEach(ao => {
-    const val = ao.trucks ? ao.trucks[truckKey] : null;
+  const checkEntry = entry => {
+    const val = entry.ao.trucks ? entry.ao.trucks[truckKey] : null;
     if (!val || val <= 0) return;
-    const aoCodeNorm = normMatchToken(ao.code);
-    const aoArtNorm = normMatchToken(ao.article);
-    const aoSizeNorm = normSizeKey(ao.size);
-    const codeMatch = rCodeNorm && aoCodeNorm && rCodeNorm.length >= 4 && rCodeNorm === aoCodeNorm;
-    const artMatch = rArtNorm && aoArtNorm && rArtNorm === aoArtNorm;
-    const sizeMatch = !rSizeNorm || !aoSizeNorm || rSizeNorm === aoSizeNorm;
+    const codeMatch = rCodeNorm && entry.codeNorm && rCodeNorm.length >= 4 && rCodeNorm === entry.codeNorm;
+    const artMatch = rArtNorm && entry.artNorm && rArtNorm === entry.artNorm;
+    const sizeMatch = !rSizeNorm || !entry.sizeNorm || rSizeNorm === entry.sizeNorm;
     if ((codeMatch || (artMatch && sizeMatch)) && val > best) {
       best = val;
     }
-  });
-  return best > 0 ? best : null;
+  };
+
+  for (let i = 0; i < codeHits.length; i++) checkEntry(codeHits[i]);
+  for (let i = 0; i < artHits.length; i++) checkEntry(artHits[i]);
+
+  const result = best > 0 ? best : null;
+  if (!cached) { cached = {}; _aoTruckCapCache.set(item, cached); }
+  cached[truckKey] = result;
+  return result;
 }
 
 function formatItemCodeWithSize(item) {
@@ -4370,7 +4500,11 @@ function renderCampuran() {
     return `${lbl} [40':${ec.c40 || '-'} | 20':${ec.c20 || '-'}]`;
   };
 
-  const filteredKeys = new Set(filtered.map(it => getMultiItemKey(it, targetMode)));
+  const filteredOpts = filtered.map(item => ({
+    key: getMultiItemKey(item, targetMode),
+    label: fmtOpt(item)
+  }));
+  const filteredKeys = new Set(filteredOpts.map(o => o.key));
 
   document.getElementById('mixRows').innerHTML = mixRows.map((row, i) => {
     const selectedItem = resolveMixRowItem(row, masterItems, targetMode);
@@ -4383,10 +4517,7 @@ function renderCampuran() {
     if (selectedItem && selectedKey && !filteredKeys.has(selectedKey)) {
       opts += `<option value="${esc(selectedKey)}" selected>${fmtOpt(selectedItem)}</option>`;
     }
-    opts += filtered.map(item => {
-      const k = getMultiItemKey(item, targetMode);
-      return `<option value="${esc(k)}" ${k === selectedKey ? 'selected' : ''}>${fmtOpt(item)}</option>`;
-    }).join('');
+    opts += filteredOpts.map(o => `<option value="${esc(o.key)}" ${o.key === selectedKey ? 'selected' : ''}>${o.label}</option>`).join('');
 
     const dotColor = MIX_COLORS[i % MIX_COLORS.length];
 
@@ -4956,15 +5087,22 @@ function renderLori() {
     lastLoriRecText = '';
   }
 
+  const aoIdx = getAoIndex();
   const getBaselineForRow = rec => {
     if (!rec || isMuatanAsasRow(rec)) return null;
+    if (_aoBaselineCache.has(rec)) return _aoBaselineCache.get(rec);
     const artNorm = normMatchToken(rec.article);
+    const baseList = artNorm ? (aoIdx.baseByArt.get(artNorm) || []) : [];
+    if (!baseList.length) {
+      _aoBaselineCache.set(rec, null);
+      return null;
+    }
     const sizeNorm = normSizeKey(rec.size);
-    const exact = aoData.filter(x => isMuatanAsasRow(x) && normMatchToken(x.article) === artNorm && (!sizeNorm || !normSizeKey(x.size) || normSizeKey(x.size) === sizeNorm));
-    const pool = exact.length ? exact : aoData.filter(x => isMuatanAsasRow(x) && normMatchToken(x.article) === artNorm);
-    if (!pool.length) return null;
+    const exact = baseList.filter(e => !sizeNorm || !e.sizeNorm || e.sizeNorm === sizeNorm);
+    const pool = exact.length ? exact : baseList;
     const caps = {};
-    TRUCK_META.forEach(tm => { caps[tm.key] = Math.max(0, ...pool.map(b => b.trucks?.[tm.key] || 0)); });
+    TRUCK_META.forEach(tm => { caps[tm.key] = Math.max(0, ...pool.map(e => e.ao.trucks?.[tm.key] || 0)); });
+    _aoBaselineCache.set(rec, caps);
     return caps;
   };
 
@@ -5065,23 +5203,6 @@ function renderCatalogSheetSummary(catalog, activeSheet) {
       <div class="dt-sum-num">${c.count}</div>
     </button>`
   ).join('');
-
-  sumEl.querySelectorAll('.dt-sum-card').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const sheetVal = btn.getAttribute('data-sheet') || 'ALL';
-      const sel = document.getElementById('catSheet');
-      if (sel) {
-        if (sheetVal !== 'ALL' && !Array.from(sel.options).some(o => o.value === sheetVal)) {
-          const opt = document.createElement('option');
-          opt.value = sheetVal;
-          opt.textContent = sheetVal;
-          sel.appendChild(opt);
-        }
-        sel.value = sheetVal;
-      }
-      renderCatalog();
-    });
-  });
 }
 
 function sendCatalogItemToMix(key) {
@@ -5101,13 +5222,35 @@ function sendCatalogItemToMix(key) {
 
 function initCatalogEvents() {
   const catBody = document.getElementById('catBody');
-  if (!catBody || catBody.dataset.clickBound) return;
-  catBody.dataset.clickBound = '1';
-  catBody.addEventListener('click', ev => {
-    const tr = ev.target.closest('tr.dt-click-row[data-item-key]');
-    if (!tr) return;
-    sendCatalogItemToMix(tr.dataset.itemKey);
-  });
+  if (catBody && !catBody.dataset.clickBound) {
+    catBody.dataset.clickBound = '1';
+    catBody.addEventListener('click', ev => {
+      const tr = ev.target.closest('tr.dt-click-row[data-item-key]');
+      if (!tr) return;
+      sendCatalogItemToMix(tr.dataset.itemKey);
+    });
+  }
+
+  const sumEl = document.getElementById('catSheetSummary');
+  if (sumEl && !sumEl.dataset.clickBound) {
+    sumEl.dataset.clickBound = '1';
+    sumEl.addEventListener('click', ev => {
+      const btn = ev.target.closest('.dt-sum-card[data-sheet]');
+      if (!btn) return;
+      const sheetVal = btn.getAttribute('data-sheet') || 'ALL';
+      const sel = document.getElementById('catSheet');
+      if (sel) {
+        if (sheetVal !== 'ALL' && !Array.from(sel.options).some(o => o.value === sheetVal)) {
+          const opt = document.createElement('option');
+          opt.value = sheetVal;
+          opt.textContent = sheetVal;
+          sel.appendChild(opt);
+        }
+        sel.value = sheetVal;
+      }
+      renderCatalog();
+    });
+  }
 }
 
 function renderCatalog() {
@@ -6533,7 +6676,7 @@ async function onExcelFile(ev) {
         throw new Error('Fail tidak mengandungi sebarang helaian.');
       }
 
-      catData = [];
+      const nextCat = [];
       baseAoData = [];
       lkData = [];
 
@@ -6541,8 +6684,9 @@ async function onExcelFile(ev) {
         const sheet = wb.Sheets[s];
         if (!sheet) return;
         const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
-        parseRowsBySheet(s, rows);
+        parseRowsBySheet(s, rows, nextCat);
       });
+      catData = nextCat;
 
       if (!catData.length && !baseAoData.length && !lkData.length) {
         throw new Error('Tiada data rekod yang sah ditemui dalam fail Excel.');
@@ -6551,6 +6695,7 @@ async function onExcelFile(ev) {
       reconcilePendingWithSyncedSheet(false);
       rebuildAoData();
       invalidateCatalogCache();
+      if (fabData !== prevFab) localStorage.setItem(K_FAB, JSON.stringify(fabData));
       localStorage.setItem(K_CAT, JSON.stringify(catData));
       localStorage.setItem(K_AO, JSON.stringify(baseAoData));
       localStorage.setItem(K_LK, JSON.stringify(lkData));
@@ -6608,7 +6753,6 @@ window.addEventListener('DOMContentLoaded', () => {
   onDrawShapeTypeChange();
   initCatalogEvents();
   initPackCanvasEvents();
-  renderPackCanvas();
   syncSheet(false);
 });
 </script>
